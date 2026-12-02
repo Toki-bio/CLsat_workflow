@@ -89,6 +89,7 @@ while IFS=$'\t' read -r id a c s e fam sub; do
           if [ "$clsat" -gt 0 ]; then status=present; elif [ $gap -le 50 ]; then status=empty; else status=other_sequence; fi
           # region for the alignment: SHOW bp of each flank + the gap, in the source orientation
           if [ "$sL" = "+" ]; then r1=$((pL-SHOW+1)); r2=$((pR+SHOW-1)); else r1=$((pR-SHOW+1)); r2=$((pL+SHOW-1)); fi
+          [ $r1 -lt 1 ] && r1=1                               # a place within SHOW bp of the target contig start
           reg="$cL:$r1-$r2:$sL"
         else status=flanks_too_far; fi
       else status=flanks_disagree; fi

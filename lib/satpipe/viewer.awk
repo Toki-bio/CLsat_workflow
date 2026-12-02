@@ -272,7 +272,7 @@ function vw_load_cand(   p, i, j, k, key, n, tk, tp) {
     if (JT["K"] != "map") vfail("satpipe viewer: TypeError: list indices must be integers or slices, not str")
     CS = vj_req("K", "summary")
     n = JN[CS]; NCS = 0
-    for (i = 1; i <= n; i++) {                       # stable insertion sort by int(id[1:]) (non-digit -> 0)
+    for (i = 1; i <= n; i++) {                       # stable insertion sort: candidates C<n> by n (non-digit -> 0), stage-22 copies after them
         k = JK[CS, i]; key = substr(k, 2)
         key = (substr(k, 1, 1) != "C") ? 1e15 : (key ~ /^[0-9]+$/) ? key + 0 : 0   # stage-22 copies (S...) after the candidates
         for (j = NCS; j >= 1 && CKEY[j] > key; j--) { CSORT[j + 1] = CSORT[j]; CKEY[j + 1] = CKEY[j] }
@@ -399,6 +399,7 @@ function phase_mergeout(   d, line, f, ks, kf, os, of, j, id, c, ids) {
     if (ENVIRON["VW_CAND"] != "") vj_load(ENVIRON["VW_CAND"], "K")
     else { jt_init("K", "map"); jt_set("K", "summary", "map", ""); jt_set("K", "flanks", "map", "") }
     ks = vj_req("K", "summary"); kf = vj_get("K", "flanks"); if (kf == "") kf = jt_set("K", "flanks", "map", "")
+    printf "%d\n", (JN[ks] > 0) > (ENVIRON["VW_TMP"] "/cand20_nonempty"); close(ENVIRON["VW_TMP"] "/cand20_nonempty")
     vj_load(d "/candidates_summary.json", "O")
     while ((getline line < (d "/flags.tsv")) > 0) { split(line, f, "\t"); FLAG[f[1]] = f[2] }
     close(d "/flags.tsv")
@@ -407,7 +408,8 @@ function phase_mergeout(   d, line, f, ks, kf, os, of, j, id, c, ids) {
     for (j = 1; j <= JN[os]; j++) {
         id = JK[os, j]
         if (vj_get(ks, id) != "") vfail("viewer: stage-22 copy " id " has the id of a candidate")
-        c = vj_cp(os SUBSEP id, ks, id); jt_set(c, "flag", "str", (id in FLAG) ? FLAG[id] : "OUTSIDE")
+        if (!(id in FLAG)) vfail("viewer: stage-22 copy " id " has no class in " d "/flags.tsv; rerun stage 22_outside")
+        c = vj_cp(os SUBSEP id, ks, id); jt_set(c, "flag", "str", FLAG[id])
         if (of != "" && vj_get(of, id) != "") vj_cp(of SUBSEP id, kf, id)
         print id > ids
     }

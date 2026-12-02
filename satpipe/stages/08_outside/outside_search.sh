@@ -12,8 +12,9 @@
 #   queries_dir  one FASTA per query (<name>.fa), already doubled
 # Output: <out_dir>/<code>.<query>.bed (sear BED of hits), <out_dir>/<code>.loci.bed, <out_dir>/<code>.genome
 # Environment: SEAR [sear], SEAR_ARGS ["0.25 65 0"], CONTIGS (space-separated contig names; toy runs only), WORK [<out_dir>/work]
-# A query whose <code>.<query>.bed exists is skipped (the BED is moved in only when sear succeeded), so a stopped
-# run resumes.
+# A query whose <code>.<query>.bed exists with a matching <code>.<query>.key (query sequence, masked loci, sear
+# arguments, genome) is skipped (the BED is moved in only when sear succeeded), so a stopped run resumes and a run with
+# other inputs searches again.
 # Tools: sear, samtools, bedtools, gawk.
 # =============================================================================
 set -euo pipefail
@@ -37,15 +38,22 @@ cp loci.bed "$OUT/$CODE.loci.bed"; cut -f1,2 "$SRC.fai" > "$OUT/$CODE.genome"
 bedtools maskfasta -fi "$SRC" -bed loci.bed -fo "$CODE.fa"
 samtools faidx "$CODE.fa"
 echo "$CODE masked loci: $(wc -l < loci.bed)  bp: $(gawk '{ s += $3 - $2 } END { print s + 0 }' loci.bed)"
+# resume key: a finished query is reused only when its query sequence, the masked loci, the sear arguments and the
+# genome (path, size, time) are the same as when it was made; otherwise it is searched again
+gkey=$(stat -L -c '%n %s %Y' "$SRC" 2> /dev/null || echo "$SRC")
 for qf in "$Q"/*x2.fa; do                                   # queries only (outside_queries.sh: <name>x2.fa)
     q=$(basename "$qf" .fa)
-    [[ -f "$OUT/$CODE.$q.bed" ]] && { echo "$CODE $q done before"; continue; }
+    key=$(cat "$qf" loci.bed | md5sum | cut -d' ' -f1)" $SEAR_ARGS $gkey"
+    if [[ -f "$OUT/$CODE.$q.bed" && -f "$OUT/$CODE.$q.key" && "$(cat "$OUT/$CODE.$q.key")" == "$key" ]]; then
+        echo "$CODE $q done before"; continue
+    fi
+    rm -f "$OUT/$CODE.$q.bed" "$OUT/$CODE.$q.key"
     cp "$qf" "$q.fa"
     # shellcheck disable=SC2086
     "$SEAR" -m -k "$q.fa" "$CODE.fa" $SEAR_ARGS > "sear.$q.log" 2>&1 || { echo "sear failed for $q" >&2; tail -5 "sear.$q.log" >&2; exit 1; }
     o="${CODE:0:3}-$q.bed"                                      # sear names its output by the first 3 letters of the genome file
     [[ -f "$o" ]] || { echo "no sear output $o" >&2; ls >&2; exit 1; }
-    mv "$o" "$OUT/$CODE.$q.bed"; rm -f "${CODE:0:3}-$q.bnk"
+    mv "$o" "$OUT/$CODE.$q.bed"; printf '%s\n' "$key" > "$OUT/$CODE.$q.key"; rm -f "${CODE:0:3}-$q.bnk"
     echo "$CODE $q hits $(wc -l < "$OUT/$CODE.$q.bed")"
 done
 # no GB-scale intermediates are kept (the masked genome and sear's parts)

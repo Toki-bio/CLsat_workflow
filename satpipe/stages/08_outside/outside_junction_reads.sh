@@ -12,7 +12,7 @@
 #   points.tsv  name code contig pos1 kind          genomes.tsv  code fasta (indexed)
 #   reads.tsv   code <TAB> read file (.bam: samtools fastq; else FASTQ/FASTA, gz allowed); several lines per code
 # Output: <out_dir>/crossing.tsv  point code kind crossing_reads reads_touching  (points of codes with reads only)
-# Environment: THREADS [32], NREADS [0 = all; else the first N reads of each set, for toy runs], FLANK [5000],
+# Environment: THREADS [32], NREADS [0 = all; else the first N reads of each set (4-line FASTQ records), for toy runs], FLANK [5000],
 #              SPAN [1000], MIN_ID [0.98]
 # Tools: minimap2, samtools, gawk.
 # =============================================================================
@@ -51,12 +51,13 @@ reads_of() {   # stream every read of one animal as FASTQ/FASTA
     local f
     for f in $1; do
         case $f in
-            *.bam) samtools fastq "$f" 2> /dev/null ;;
-            *.gz) gzip -dc "$f" ;;
-            *) cat "$f" ;;
+            *.bam) samtools fastq "$f" 2> /dev/null || return 1 ;;
+            *.gz) gzip -dc "$f" || return 1 ;;
+            *) cat "$f" || return 1 ;;
         esac
     done
 }
+PIDS=()
 for an in "${ANS[@]}"; do
     [ -s "$OUT/ref.$an.fa" ] || continue
     (
@@ -65,8 +66,10 @@ for an in "${ANS[@]}"; do
             | minimap2 -x map-hifi -c --secondary=no -t "$T" "$OUT/ref.$an.fa" - 2> /dev/null > "$OUT/map.$an.paf"
         echo "$an mapped $(wc -l < "$OUT/map.$an.paf")" >&2
     ) &
+    PIDS+=("$!:$an")
 done
-wait
+# a failed read stream or minimap2 must stop the step: an empty PAF would read as "no crossing reads"
+for p in ${PIDS[@]+"${PIDS[@]}"}; do wait "${p%%:*}" || { echo "mapping failed for ${p#*:}" >&2; exit 1; }; done
 printf 'point\tasm\tkind\tcrossing_reads\treads_touching\n' > "$OUT/crossing.tsv"
 for an in "${ANS[@]}"; do
     [ -s "$OUT/off.$an.tsv" ] || continue

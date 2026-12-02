@@ -80,7 +80,7 @@ viewer_main() {
         t=$out/MASTER_$fam.bits.tsv
         _vw_copy "$RUN/catalogue/MASTER_$fam.bits.tsv" "$t"
         if [ -n "$cand20" ] && [ -f "$RUN/candidates/CAND_$fam.bits.tsv" ]; then cat -- "$RUN/candidates/CAND_$fam.bits.tsv" >> "$t"; fi
-        if [ -f "$RUN/outside/scan/CAND_$fam.bits.tsv" ]; then cat -- "$RUN/outside/scan/CAND_$fam.bits.tsv" >> "$t"; fi
+        if [ -n "${VW_OUTSIDE:-}" ] && [ -f "$RUN/outside/scan/CAND_$fam.bits.tsv" ]; then cat -- "$RUN/outside/scan/CAND_$fam.bits.tsv" >> "$t"; fi
         _vw_gzip "$t" "$t.gz"
         rm -f -- "$t"
     done
@@ -125,7 +125,8 @@ viewer_main() {
             VW_PRE=$pre VW_FAM=$fam _vw_awk flankfam >> "$tmpf" || exit 1
         done
         cf=$RUN/candidates/CAND_FLANK.bits.tsv
-        if [ -n "$cand20" ] && [ -z "${VW_OUTSIDE:-}" ] && [ "$(cat -- "$VW_TMP/cand_summary_nonempty")" = 1 ] && [ ! -f "$cf" ]; then
+        ne=$(cat -- "$VW_TMP/cand_summary_nonempty"); [ -n "${VW_OUTSIDE:-}" ] && ne=$(cat -- "$VW_TMP/cand20_nonempty")
+        if [ -n "$cand20" ] && [ "$ne" = 1 ] && [ ! -f "$cf" ]; then
             die "viewer: candidates exist but $cf is missing; rerun stage 20_candidates"
         fi
         VW_CAND_FLANK=""
@@ -148,7 +149,9 @@ viewer_main() {
         if [ -f "$RUN/regions/$f" ]; then _vw_copy "$RUN/regions/$f" "$out/$f"; fi
     done
     if [ -f "$out/subfamily.json" ] && [ -n "$cand" ]; then _vw_awk subfam || exit 1; fi
-    # stage 22 products: outside.json, strand.json and the alignment views, under <viewer>/outside/
+    # stage 22 products: outside.json, strand.json and the alignment views, under <viewer>/outside/ (an earlier
+    # build's folder is removed first, so a viewer of a run without stage 22 shows no outside panel)
+    rm -rf -- "$out/outside"
     if [ -f "$RUN/outside/outside.json" ]; then
         mkdir -p -- "$out/outside" || die "satpipe viewer: cannot create $out/outside"
         for f in outside.json strand.json; do [ -f "$RUN/outside/$f" ] && _vw_copy "$RUN/outside/$f" "$out/outside/$f"; done

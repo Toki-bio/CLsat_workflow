@@ -110,7 +110,7 @@ outside/control_shuffles	int	False		int	5	5	5	0										default	Dinucleotide-sh
 outside/seed	int	False		int	20261111	20261111	20261111	0										default	Seed of the dinucleotide shuffle.
 outside/sear_args	str	False		str	"0.25 65 0"	0.25 65 0	'0.25 65 0'											default	Arguments after `sear -m -k <query> <genome>` (the one-off CLsat run used 0.25 65 0).
 outside/merge_gap	int	False		int	30	30	30	0										default	Hits of the families closer than this are one cluster.
-outside/threads	int	False		int	8	8	8	1										default	ssearch36 threads for the rescoring.
+outside/threads	int	False		int	8	8	8	1										default	Threads for the stage's steps (rescoring, strand, trace, read mapping).
 outside/strand_win_bits	float	False		int	40	40	40	0										default	Strand scan: a window (one monomer at half-monomer steps, best family hit by ssearch36) counts only at or above these bits.
 outside/junction_min_windows	int	False		int	4	4	4	1										default	A strand junction = a run of at least this many windows on one strand meeting a run of at least this many on the other.
 outside/junction_min_reads	int	False		int	3	3	3	1										default	Junction status: read-supported with at least this many reads crossing it (one alignment 1 kb past it on both sides at >= 98 % identity); possible assembly join with none crossing while at least this many reads touch the window.

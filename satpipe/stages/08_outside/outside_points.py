@@ -4,7 +4,8 @@
 Junction points: one per junction of outside_strand.sh (<id>_j<k>, k counted per interval in file order).
 Control points: per assembly (in order of first appearance in the catalogue intervals), up to N_CONTROL catalogue
 intervals of >= MIN_LEN bp that have no junction, drawn with random.sample; in each, one position drawn with
-random.randint between start0 + MARGIN and end - MARGIN (<id>_c). Python's random with a fixed seed, so the one-off
+random.randint between start0 + MARGIN and end - MARGIN (<id>_c; the drawn number is written as pos1 unchanged, as
+in the one-off, so the point lies MARGIN or MARGIN + 1 bp inside). Python's random with a fixed seed, so the one-off
 CLsat sample (seed 7, 7 per assembly, 20 kb, 5 kb; session 2026-12-01) is reproduced exactly from the same inputs.
 Python, not awk: the sample must match Python's random.sample/randint stream.
 
@@ -24,6 +25,8 @@ def main():
     ap.add_argument('--seed', type=int, default=7); ap.add_argument('--n', type=int, default=7)
     ap.add_argument('--min-len', type=int, default=20000); ap.add_argument('--margin', type=int, default=5000)
     a = ap.parse_args()
+    if a.min_len < 2 * a.margin + 1:
+        ap.error('--min-len must exceed 2 x --margin (a control point is drawn between the margins)')
     random.seed(a.seed)
     rows, k, inv = [], {}, set()
     with open(a.junctions, encoding='utf-8') as f:

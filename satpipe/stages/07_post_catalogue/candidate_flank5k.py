@@ -11,7 +11,7 @@ had under boundary expansion.
 Also emits flank-track windows so the viewer shows scanned-and-empty rather than
 unexamined background around these loci.
 
-Usage: candidate_flank5k.py <out_dir> <genomes.tsv> <families.tsv> [--view 5000] [--sat-bits 50]
+Usage: candidate_flank5k.py <out_dir> <genomes.tsv> <families.tsv> [--view 5000] [--sat-bits 50] [--win-mono 2]
   out_dir  holds candidates_summary.json and <family>.doubled.fa from candidate_scan.py
 Tools: ssearch36, samtools on PATH.
 """
@@ -29,6 +29,8 @@ ap.add_argument('--view', type=int, default=5000)
 ap.add_argument('--sat-bits', type=float, default=50.0)
 ap.add_argument('--win-mono', type=int, default=2, help='window length in monomers (default 2; step one monomer)')
 a = ap.parse_args()
+if a.win_mono < 1:
+    ap.error('--win-mono must be >= 1')
 
 SS = shutil.which('ssearch36') or sys.exit('ssearch36 not on PATH')
 SAM = shutil.which('samtools') or sys.exit('samtools not on PATH')

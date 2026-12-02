@@ -458,7 +458,7 @@ def main():
         ALN = {}; rows = []
         for r in CP:
             sp, c, s, e = r['copy'], r['contig'], int(r['start0']), int(r['end'])
-            strand = r['strand'] if r['strand'] in '+-' else '+'
+            strand = r['strand'] if r['strand'] in ('+', '-') else '+'
             core = G.fetch(sp, c, s, e).upper()
             lf = G.fetch(sp, c, s - ALNFL, s).lower(); rf = G.fetch(sp, c, e, e + ALNFL).lower()
             sub = cons_name(r, CONS)
@@ -507,7 +507,7 @@ def views_from_aln(O, CP, ALN, CONS, trace_dir):
             for l in f:
                 p = l.rstrip('\n').split('\t')
                 if len(p) >= 8: ST[(p[0], p[4])] = p[7]
-    TR = {}
+    TR = {}; SHOWN = {}
     for i in sorted(sel):
         fn = os.path.join(trace_dir, 'aln', f'{i}.aln.fa')
         if not os.path.exists(fn): continue
@@ -515,7 +515,7 @@ def views_from_aln(O, CP, ALN, CONS, trace_dir):
         m = re.search(r':(\d+)-\d+$', recs[0][0].split('|')[2])
         show = int(byid[i]['start0']) + 1 - int(m.group(1))       # source flank shown (SHOW unless the contig ends)
         if show != SHOW: print(f'outside_views: {i} left flank of the trace source is {show} bp', file=sys.stderr)
-        TR[i] = mark_copy_columns(recs, int(byid[i]['end']) - int(byid[i]['start0']), show)
+        TR[i] = mark_copy_columns(recs, int(byid[i]['end']) - int(byid[i]['start0']), show); SHOWN[i] = show
     bounds = ['id\ttarget\tstatus\tcatalog_start\tcatalog_end\tinsertion_start\tinsertion_end\tshift_start\tshift_end\tempty_site_filler_bp\n']
     INSL = {}
     for i in sorted(TR):
@@ -525,7 +525,7 @@ def views_from_aln(O, CP, ALN, CONS, trace_dir):
         for t, seq in seqs.items():
             if t == src or ST.get((i, t)) != 'empty': continue
             s0, s1, tb = ins_blocks(q.upper(), seq.upper())
-            c0, c1 = SHOW, SHOW + ln - 1
+            c0, c1 = SHOWN[i], SHOWN[i] + ln - 1                  # the source flank shown (shorter at a contig start)
             bounds.append(f'{i}\t{t}\t{ST[(i, t)]}\t{c0}\t{c1}\t{s0}\t{s1}\t{s0 - c0}\t{s1 - c1}\t{tb}\n')
             INSL.setdefault(i, []).append((s0, s1))
     wtext(os.path.join(O, 'boundaries', 'insertion_bounds.tsv'), ''.join(bounds))

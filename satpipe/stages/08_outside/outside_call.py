@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Stage 22 outside, step c2: family and sub-subfamily call of each copy for the viewer, from the stage's own rescoring.
 
-The stage-20 candidate scan (candidate_scan.py) calls a family from windows of TWO monomers inside the locus; a copy
-shorter than two monomers of a family gets no window of that family and scores 0 (Sval00049, 281 bp, CLsat3.2 at 206.6
-bits, was called CLsat4 at 91 bits because only the 116-bp CLsat4 monomer gives a window that fits). About a third of
-the copies are that short. The rescoring of outside_copies.sh aligns the WHOLE copy against every sub-subfamily
+The stage-20 candidate scan (candidate_scan.py) calls a family from windows inside the locus. With its default windows
+of two monomers, a copy shorter than two monomers of a family gets no window of that family and scores 0 (Sval00049,
+281 bp, CLsat3.2 at 206.6 bits, was called CLsat4 at 91 bits because only the 116-bp CLsat4 monomer gives a window that
+fits); about a third of the copies are that short. Stage 22 runs the scan with one-monomer windows (--win-mono 1
+--cover-end), but a window still scores only part of a copy. The rescoring of outside_copies.sh aligns the WHOLE copy against every sub-subfamily
 consensus (ssearch36 -n -z 3, <copies_dir>/<code>.real.m8), so the call is taken from there; the scan is kept only for
 its per-window tracks.
 

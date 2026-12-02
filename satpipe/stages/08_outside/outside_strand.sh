@@ -60,6 +60,7 @@ gawk -F'\t' '{ if (!($1 in b) || $4 > b[$1]) { b[$1] = $4; h[$1] = $0 } } END { 
     | gawk -F'\t' -v OFS='\t' '{ split($1, x, "|"); split(x[3], y, ":"); split(y[2], z, "-"); print x[1], x[2], z[1], $2, $3, $4 }' \
     | sort -t$'\t' -k1,1 -k3,3n > "$OUT/best.tsv"
 # 4. runs on one strand, junctions; contig taken from the interval table
+: > "$OUT/junctions.tsv"; : > "$OUT/runs.tsv"                 # tables of an earlier run never survive
 gawk -F'\t' -v OFS='\t' -v T="$WIN_BITS" -v R="$MIN_RUN" -v RUNS="$OUT/runs.tsv" -v JX="$OUT/junctions.tsv" '
   FNR == NR { ctg[$1] = $3; next }
   function flush(   i, nj, o) {
@@ -73,6 +74,5 @@ gawk -F'\t' -v OFS='\t' -v T="$WIN_BITS" -v R="$MIN_RUN" -v RUNS="$OUT/runs.tsv"
     if ($5 != last) { k++; s[k] = $5; n[k] = 0; f[k] = $4; fl[k] = ""; delete seen; st[k] = $3; last = $5 }
     n[k]++; if (!(($4) in seen)) { seen[$4] = 1; fl[k] = fl[k] ":" $4 } }
   END { if (id != "") flush() }' "$IN" "$OUT/best.tsv"
-: >> "$OUT/junctions.tsv"; : >> "$OUT/runs.tsv"
 echo "intervals with windows above $WIN_BITS bits: $(wc -l < "$OUT/runs.tsv"); junctions: $(wc -l < "$OUT/junctions.tsv") in $(cut -f1 "$OUT/junctions.tsv" | sort -u | wc -l) intervals"
 rm -f "$OUT"/chunk*.fa "$OUT/hits.tsv"

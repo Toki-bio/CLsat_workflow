@@ -6,14 +6,16 @@ inspected in the viewer alongside catalogued loci.
 For each candidate:
   * extract the locus plus FLANK bp of flank on each side
   * sliding-window ssearch36 scan against every family consensus
-    (window = 2 monomers, step = 1 monomer, per-family monomer length)
+    (window = 2 monomers by default, --win-mono N for N; step = 1 monomer, per-family monomer length;
+    --cover-end adds a last window ending at the locus end when the step leaves it uncovered)
   * per-locus maximum bitscore per family -> family call and competitor
   * flank extraction
 
 These are CANDIDATES for inspection, not catalogue members. They are given C-prefixed
 identifiers and a distinct flag so they can never be confused with the catalogue.
 
-Usage: candidate_scan.py <candidates.tsv> <genomes.tsv> <families.tsv> <out_dir> [--flank 600]
+Usage: candidate_scan.py <candidates.tsv> <genomes.tsv> <families.tsv> <out_dir> [--flank 600] [--win-mono 2]
+         [--cover-end]
   candidates.tsv  id  species  scaffold  start1  end1   (1-based inclusive; '#' lines ignored)
   genomes.tsv     species_code  genome.fa (indexed)
   families.tsv    family  mono  consensus.fa
@@ -39,6 +41,8 @@ ap.add_argument('--win-mono', type=int, default=2, help='window length in monome
 ap.add_argument('--cover-end', action='store_true', help='add a last window ending at the locus end when the windows miss it '
                 '(a locus shorter than one window gets one window of its whole length); stage 22 copies')
 a = ap.parse_args()
+if a.win_mono < 1:
+    ap.error('--win-mono must be >= 1')
 
 SS = shutil.which('ssearch36') or sys.exit('ssearch36 not on PATH')
 SAM = shutil.which('samtools') or sys.exit('samtools not on PATH')

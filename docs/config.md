@@ -93,7 +93,7 @@ Relative paths are resolved against the directory that holds the config file. Un
 | `outside.seed` | int |  | `20261111` | Seed of the dinucleotide shuffle. |
 | `outside.sear_args` | str |  | `0.25 65 0` | Arguments after `sear -m -k <query> <genome>` (the one-off CLsat run used 0.25 65 0). |
 | `outside.merge_gap` | int |  | `30` | Hits of the families closer than this are one cluster. |
-| `outside.threads` | int |  | `8` | ssearch36 threads for the rescoring. |
+| `outside.threads` | int |  | `8` | Threads for the stage's steps (rescoring, strand, trace, read mapping). |
 | `outside.strand_win_bits` | float |  | `40` | Strand scan: a window (one monomer at half-monomer steps, best family hit by ssearch36) counts only at or above these bits. |
 | `outside.junction_min_windows` | int |  | `4` | A strand junction = a run of at least this many windows on one strand meeting a run of at least this many on the other. |
 | `outside.junction_min_reads` | int |  | `3` | Junction status: read-supported with at least this many reads crossing it (one alignment 1 kb past it on both sides at >= 98 % identity); possible assembly join with none crossing while at least this many reads touch the window. |

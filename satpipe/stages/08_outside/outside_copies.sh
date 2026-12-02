@@ -41,10 +41,9 @@ mkdir -p "$O/trf"
 while IFS=$'\t' read -r code G; do
     [[ -n "$code" && "${code:0:1}" != "#" ]] || continue
     [[ -s "$R/$code.${FAMS[0]}x2.bed" ]] || continue
-    if [[ ! -s "$O/trf/$code.bed" ]]; then
-        gawk -F'\t' -v c="$code" '$1 == c { print $2 }' "$TRFL" | while read -r d; do [[ -e "$d" ]] && cat "$d"; done \
-            | gawk -v OFS='\t' '/^Sequence:/ { c = $2; next } /^[0-9]/ { print c, $1 - 1, $2, $3, $4 }' | sort -k1,1 -k2,2n > "$O/trf/$code.bed"
-    fi
+    # rebuilt every run (a BED of an earlier run may come from other TRF files); a listed file that is gone is skipped
+    gawk -F'\t' -v c="$code" '$1 == c { print $2 }' "$TRFL" | while read -r d; do if [[ -e "$d" ]]; then cat "$d"; fi; done \
+        | gawk -v OFS='\t' '/^Sequence:/ { c = $2; next } /^[0-9]/ { print c, $1 - 1, $2, $3, $4 }' | sort -k1,1 -k2,2n > "$O/trf/$code.bed"
     for set in "${SETS[@]}"; do
         p=""; pre=S; if [[ $set != real ]]; then p="${set}_"; pre="X${set#shuf}"; fi
         [[ -e "$R/$code.${p}${FAMS[0]}x2.bed" ]] || continue
@@ -67,7 +66,7 @@ while IFS=$'\t' read -r code G; do
           BEGIN { while ((getline l < DIST) > 0) { split(l, a, "\t"); d[a[1]] = a[2]; dl[a[1]] = a[3] }
                   while ((getline l < TRF) > 0) { split(l, a, "\t"); tp[a[1]] = a[2]; tc[a[1]] = a[3]; ts[a[1]] = a[4] }
                   nm = split(MONOS, mm, ","); for (i = 1; i <= nm; i++) { split(mm[i], kv, "="); mono[kv[1]] = kv[2] + 0 }
-                  for (k in mono) { if (mono0 == "") mono0 = mono[k] } }
+                  split(mm[1], kv, "="); mono0 = kv[2] + 0 }    # fallback: the first family of families.tsv
           FILENAME == ARGV[1] { if ($0 == "" || $0 ~ /^#/) next; b = $12 + 0
             if (!(($1, $2) in hb)) { hn[$1]++; ho[$1, hn[$1]] = $2; hb[$1, $2] = -1 }
             if (b > hb[$1, $2]) { hb[$1, $2] = b; hp[$1, $2] = $3; ha[$1, $2] = $4 } next }

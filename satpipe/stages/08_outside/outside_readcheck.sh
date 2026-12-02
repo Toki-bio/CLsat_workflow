@@ -47,7 +47,7 @@ if [ -z "${DROP:-}" ] && [ "$WF_READS" -gt 0 ]; then
   f1=${SPECS[0]#*:}; f1=${f1%%,*}
   set +o pipefail
   case $f1 in
-    *.bam) samtools view "$f1" | gawk -F'\t' -v n="$WF_READS" 'NR > n { exit } { print $10 }' ;;
+    *.bam) samtools view -F 0x900 "$f1" | gawk -F'\t' -v n="$WF_READS" 'NR > n { exit } { print $10 }' ;;
     *) gawk -v n="$WF_READS" '/^>/ { if (s != "") { print s; if (++k >= n) exit } s = ""; next } { s = s $0 } END { if (s != "" && k < n) print s }' "$f1" ;;
   esac > "$OUT/wf_sample.txt"
   set -o pipefail
@@ -58,19 +58,26 @@ if [ -z "${DROP:-}" ] && [ "$WF_READS" -gt 0 ]; then
 fi
 if [ -n "${DROP:-}" ] && [ -s "$DROP" ]; then grep -v -x -F -f "$DROP" "$OUT/words.txt" > "$OUT/words.f" && mv "$OUT/words.f" "$OUT/words.txt"; echo "words after dropping repeats: $(wc -l < "$OUT/words.txt")" >&2; fi
 # 2. fish per animal (in parallel): reads holding >= 1 word; spanning is decided by blast below
+PIDS=()
 for spec in "${SPECS[@]}"; do
   animal=${spec%%:*}; files=${spec#*:}
   (
+    set +e
+    # primary records only (-F 0x900): an aligned BAM repeats a read in its secondary/supplementary records
     for f in ${files//,/ }; do
       case "$f" in
-        *.bam) samtools view -@ 4 "$f" | awk -F'\t' '{print ">"$1"\n"$10}' ;;
-        *)     awk '/^>/{if(s)print h"\n"s; h=$1; s=""; next}{s=s $0} END{if(s)print h"\n"s}' "$f" ;;
+        *.bam) samtools view -F 0x900 -@ 4 "$f" | awk -F'\t' '{print ">"$1"\n"$10}' || exit 1 ;;
+        *)     awk '/^>/{if(s)print h"\n"s; h=$1; s=""; next}{s=s $0} END{if(s)print h"\n"s}' "$f" || exit 1 ;;
       esac
-    done | grep -B1 --no-group-separator -F -f "$OUT/words.txt" > "$OUT/reads_$animal.fa" || true
+    done | grep -B1 --no-group-separator -F -f "$OUT/words.txt" > "$OUT/reads_$animal.fa"
+    st=("${PIPESTATUS[@]}")
+    # grep exit 1 = no read holds a word (allowed); a failed read file or a grep error stops the step
+    if [ "${st[0]}" -ne 0 ] || [ "${st[1]}" -gt 1 ]; then echo "$animal: reading or fishing the reads failed" >&2; exit 1; fi
     echo "$animal fished $(grep -c '>' "$OUT/reads_$animal.fa")" >&2
   ) &
+  PIDS+=("$!:$animal")
 done
-wait
+for p in "${PIDS[@]}"; do wait "${p%%:*}" || { echo "read fishing failed for ${p#*:}" >&2; exit 1; }; done
 # 3. per animal and place: spanning reads, allele length, CLsat, assignment
 printf 'animal\tid\tread\tstrand\twinL_id\twinR_id\tallele_bp\tCLsat_bp\tbest_assembly\tbest_bits\tsecond_bits\n' > "$OUT/reads.tsv"
 for spec in "${SPECS[@]}"; do
