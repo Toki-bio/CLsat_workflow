@@ -124,7 +124,7 @@ t_probe_all_runs_without_crashing() {
     local n_tsv n_probe
     n_tsv=$(gawk -F '\t' '!/^#/ && $1 != "" { n++ } END { print n + 0 }' "$ROOT/lib/satpipe/tools.tsv")
     n_probe=$(bash -c '. "$1/lib/satpipe/common.sh"; . "$1/lib/satpipe/tools.sh"; tools_probe_all' _ "$ROOT" | wc -l)
-    [ "$n_tsv" = 14 ] && [ "$n_probe" = "$n_tsv" ]
+    [ "$n_tsv" = 15 ] && [ "$n_probe" = "$n_tsv" ]
 }
 check test_probe_all_runs_without_crashing t_probe_all_runs_without_crashing
 

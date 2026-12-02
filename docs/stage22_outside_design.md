@@ -45,7 +45,7 @@ links (MSA-viewer).
 - 151 copies above the control threshold; 43 array tails; 107 outside (102 after the 438-bp rule: 73 near, 29 dispersed).
 - P01 (Sval00049 = Sunv00151 = Sarmf00007): empty in mix, armm and unn, in assemblies and reads (val 11 / mix 17 /
   arm 10 + 7 / uni 9 + 6 reads).
-- Strand: 55 of 701 loci with a junction (103 junctions); read check 79 crossed by >= 3 reads, 5 not crossed.
+- Strand: 103 junctions in 57 of 701 intervals; read check 79 crossed by >= 3 reads, 5 not crossed.
 - Toy (synthetic, tests/toy): an inserted copy with an empty site in a second genome, an inverted array, a copy 200 bp
   from an array end; each must be classified as built.
 
@@ -61,7 +61,22 @@ links (MSA-viewer).
   `regions/hapdup.tsv` + `locus_master.prehapdup.tsv`): best control 59.4 bits; 151 kept = 48 array_part, 73 near,
   29 dispersed, 1 hapdup_array. Per ID identical to the review table `solo_copies_classified_v2.tsv` (43 edge + 5
   array_part there = 48 array_part here) (`t3.sh`).
-- Not yet run through the port: `outside_search.sh` (sear on the masked genomes; the one-off output was used as input).
+- `outside_search.sh`: the masked loci are identical to the one-off (`unn.loci.bed`, 101 loci, 17,383,812 bp), but
+  hits are not byte-reproducible: `sear` runs `ssearch36 -z 11` (shuffled-library statistics, clock seed), so the same
+  command twice differs (whole unn genome: 70/72, 115/115, 110/109, 105/104 hits for CLsat1-4; job 34568721, `t7.sh`).
+  A few-contig toy bank also changes the fitted statistics (2 unn contigs: 155 CLsat1 hits against 11 from the
+  whole-genome run on those contigs), so toy runs are for plumbing only. The search is therefore checked at the
+  distribution level (whole stage on run_gb_v2: kept copies against the 151), and the steps after it exactly.
+- `outside_strand.sh` on the one-off interval list (`tables/scan_all.tsv`, 701 intervals, 944,759 windows): junctions
+  (interval, assembly, position) and the run labels identical to the one-off `junctions.tsv`: 103 junctions in 57
+  intervals (job 34568725, `t9.sh`). The one-off `strand_runs.tsv` split runs on family as well and so counted 101
+  junctions in 55 loci (L112.2 unv and L48 unn have a junction only under the strand rule); the stage uses the strand
+  rule everywhere.
+- `outside_points.py` (control points, seed 7, 7 per assembly, >= 20 kb, 5 kb inside): identical to the one-off
+  `jr_points.tsv` in five assemblies; in unv the pool now excludes L112.2 (a junction locus that the one-off pool still
+  allowed, and did not draw), so the unv sample differs. The read-check regression uses the one-off points file.
+- Trace and junction reads: regression on KIT (`/data/V/toki/clsat_map/stage22_port_test/run.sh`, same genomes, BLAST
+  databases and reads as the one-off).
 
 ## Open items
 
