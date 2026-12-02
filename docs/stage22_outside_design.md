@@ -64,6 +64,10 @@ counts (`counts.outside` only when present, so other runs' files stay byte-ident
 109b38c; not yet ported back to the public site): the three flags, a list group, and a per-locus panel (strand track,
 junctions with read status, copy class, position, trace, read alleles, MSA-viewer links).
 
+Viewer without stage-22 output (Monsoon `stage22_test/t11.sh`, `t12.sh`, hard-linked copy `run_gb_v2_view0`): 21
+files; 20 byte-identical to the published `run_gb_v2/viewer` and to the same build with the code before the viewer edits
+(ccfb137); only `index.html` differs (the page change).
+
 ## Regression targets (Darevskia, run_gb_v2)
 
 - 594 catalogue loci unchanged (byte-identical catalogue files; the stage only adds).

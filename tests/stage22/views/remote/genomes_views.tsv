@@ -1,0 +1,6 @@
+val	/scratch/sk4386/ortho_final/genomes/D_val_hifi_reads_l10_Q15_2x_aseembly.bp.p_ctg.fasta
+mix	/scratch/sk4386/ortho_final/genomes/EIMB_D_mixta_hifiasm_0-25_Pilon_cleaned.fasta
+unv	/scratch/sk4386/darcactus/genomes/unm.fa
+unn	/scratch/sk4386/darcactus/genomes/unp.fa
+armf	/scratch/sk4386/darasm/asm/arm_trio/arm.dip.hap1.p_ctg.fa
+armm	/scratch/sk4386/darasm/asm/arm_trio/arm.dip.hap2.p_ctg.fa
