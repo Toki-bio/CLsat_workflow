@@ -148,6 +148,12 @@ viewer_main() {
         if [ -f "$RUN/regions/$f" ]; then _vw_copy "$RUN/regions/$f" "$out/$f"; fi
     done
     if [ -f "$out/subfamily.json" ] && [ -n "$cand" ]; then _vw_awk subfam || exit 1; fi
+    # stage 22 products: outside.json, strand.json and the alignment views, under <viewer>/outside/
+    if [ -f "$RUN/outside/outside.json" ]; then
+        mkdir -p -- "$out/outside" || die "satpipe viewer: cannot create $out/outside"
+        for f in outside.json strand.json; do [ -f "$RUN/outside/$f" ] && _vw_copy "$RUN/outside/$f" "$out/outside/$f"; done
+        if [ -d "$RUN/outside/views" ]; then rm -rf -- "$out/outside/views"; cp -r -- "$RUN/outside/views" "$out/outside/views" || die "satpipe viewer: cannot copy the outside views"; fi
+    fi
 
     # 7. scaffold lengths, consensuses
     _vw_awk scaflen || exit 1

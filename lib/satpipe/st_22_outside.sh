@@ -155,5 +155,8 @@ st_22_outside() {
         fi
     fi
     say "  strand junctions: $(wc -l < "$out/strand/junctions.tsv") in $(cut -f1 "$out/strand/junctions.tsv" | sort -u | wc -l) intervals"
+    # h. viewer products (copied by `satpipe viewer` to <viewer>/outside/)
+    sh_run 22_outside "" log_name=json -- python3 "$SCRIPTS/08_outside/outside_json.py" "$out" --min-cross "$(cfg outside/junction_min_reads)"
+    outs+=("$out/outside.json" "$out/strand.json")
     emit_outputs "${outs[@]}"
 }

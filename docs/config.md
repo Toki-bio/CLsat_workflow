@@ -94,6 +94,7 @@ Relative paths are resolved against the directory that holds the config file. Un
 | `outside.threads` | int |  | `8` | ssearch36 threads for the rescoring. |
 | `outside.strand_win_bits` | float |  | `40` | Strand scan: a window (one monomer at half-monomer steps, best family hit by ssearch36) counts only at or above these bits. |
 | `outside.junction_min_windows` | int |  | `4` | A strand junction = a run of at least this many windows on one strand meeting a run of at least this many on the other. |
+| `outside.junction_min_reads` | int |  | `3` | Junction status: read-supported with at least this many reads crossing it (one alignment 1 kb past it on both sides at >= 98 % identity); possible assembly join with none crossing while at least this many reads touch the window. |
 | `outside.trace` | bool |  | `True` | Trace every near and dispersed copy to the same place in the other assemblies by its nearest single-copy 400-bp flank windows (megablast): present / empty / other sequence / one flank / not found. |
 | `outside.blast_db_dir` | path |  |  | Folder of the whole-genome BLAST databases used by the trace (made when absent, kept for reruns; several GB). Default: <out_dir>/outside/blastdb. |
 | `outside.reads` | map -> list |  |  | Genome code -> the animal's long-read files (BAM or FASTA). Codes with the same list (two haplotypes of one animal) share one read set. Given: junctions and control points are checked for reads crossing them, and traced copies with single-copy windows on both sides for reads spanning them. |
