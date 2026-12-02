@@ -120,3 +120,10 @@ files; 20 byte-identical to the published `run_gb_v2/viewer` and to the same bui
   `/scratch/sk4386/darasm/` (`hifi/*.fq.gz`, `reads/*/`).
 - `sear` (SINEderella) is kept as the search tool, so the regression against the one-off run can be exact; registered in `lib/satpipe/tools.tsv`.
 - Port order: (1) search, control, copies; (2) driver stage + schema; (3) regression on a hard-linked copy of run_gb_v2 on Monsoon; (4) trace, reads, strand, junctions; (5) views; (6) viewer export + page; (7) synthetic toy test.
+
+## One-monomer windows for copies (owner 2026-12-02)
+
+`candidate_scan.py` / `candidate_flank5k.py` take `--win-mono` (default 2, the stage-20 rule) and `candidate_scan.py`
+`--cover-end`; stage 22 scans copies with `--win-mono 1 --cover-end`, so a copy shorter than two monomers still gets
+window bars. Control (Monsoon `stage22_test/tp4.sh`, job 34568991): stage 20 rerun with the edited scripts on run_gb_v2
+gives `candidates_summary.json`, `CAND_CLsat1-4.bits.tsv` and `CAND_FLANK.bits.tsv` byte-identical to the published run.
