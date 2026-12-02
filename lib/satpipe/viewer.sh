@@ -33,7 +33,8 @@ _vw_copy() { [ -e "$1" ] || _vw_nofile "$1"; cp -- "$1" "$2" || die "satpipe vie
 _vw_gzip() { gzip -9 -n -c < "$1" > "$2" || die "satpipe viewer: gzip failed on $1"; }
 
 viewer_main() {
-    local arg=$1 out html flank_scan=1 fam fams=() cand="" rc cdir t v sig old sigf fdir bed tmpf pre cf counts f k
+    local arg=$1 out html flank_scan=1 fam fams=() cand="" cand20="" rc cdir t v sig old sigf fdir bed tmpf pre cf counts f k
+    unset VW_OUTSIDE
     [ "${AP_no_flank_scan:-0}" = 1 ] && flank_scan=0
     RUN=$(F=$arg CWD=$(pwd -P) "$GAWK" -f "$SATPIPE_LIB/normpath.awk" -e 'BEGIN { printf "%s", py_abspath(ENVIRON["F"], ENVIRON["CWD"]) }')
     VW_TMP=$(mktemp -d "${TMPDIR:-/tmp}/satpipe_viewer.XXXXXX") || die "satpipe viewer: cannot create a temporary directory"
@@ -53,6 +54,13 @@ viewer_main() {
     # 1. catalogue BED (+ candidates); 2. assignment + bits copies with candidate rows
     if [ -f "$RUN/candidates/candidates_summary.json" ]; then cand=$RUN/candidates/candidates_summary.json; fi
     export VW_CAND=$cand
+    cand20=$cand
+    # stage 22 (outside.enabled): its copies join the candidate rows with flags OUTSIDE_<CLASS>
+    if [ -f "$RUN/outside/scan/candidates_summary.json" ]; then
+        export VW_OUTSIDE=$RUN/outside/scan
+        _vw_awk mergeout || exit 1
+        cand=$VW_TMP/cand_merged.json; export VW_CAND=$cand
+    fi
     _vw_awk rows || exit 1
     _vw_copy "$RUN/catalogue/MASTER.final_assignment.tsv" "$out/MASTER.final_assignment.clean.tsv"
     _vw_copy "$RUN/catalogue/MASTER.locus_bits.tsv" "$out/MASTER.locus_bits.tsv"
@@ -71,7 +79,8 @@ viewer_main() {
     for fam in "${fams[@]}"; do
         t=$out/MASTER_$fam.bits.tsv
         _vw_copy "$RUN/catalogue/MASTER_$fam.bits.tsv" "$t"
-        if [ -n "$cand" ] && [ -f "$RUN/candidates/CAND_$fam.bits.tsv" ]; then cat -- "$RUN/candidates/CAND_$fam.bits.tsv" >> "$t"; fi
+        if [ -n "$cand20" ] && [ -f "$RUN/candidates/CAND_$fam.bits.tsv" ]; then cat -- "$RUN/candidates/CAND_$fam.bits.tsv" >> "$t"; fi
+        if [ -f "$RUN/outside/scan/CAND_$fam.bits.tsv" ]; then cat -- "$RUN/outside/scan/CAND_$fam.bits.tsv" >> "$t"; fi
         _vw_gzip "$t" "$t.gz"
         rm -f -- "$t"
     done
@@ -116,10 +125,14 @@ viewer_main() {
             VW_PRE=$pre VW_FAM=$fam _vw_awk flankfam >> "$tmpf" || exit 1
         done
         cf=$RUN/candidates/CAND_FLANK.bits.tsv
-        if [ -n "$cand" ] && [ "$(cat -- "$VW_TMP/cand_summary_nonempty")" = 1 ] && [ ! -f "$cf" ]; then
+        if [ -n "$cand20" ] && [ -z "${VW_OUTSIDE:-}" ] && [ "$(cat -- "$VW_TMP/cand_summary_nonempty")" = 1 ] && [ ! -f "$cf" ]; then
             die "viewer: candidates exist but $cf is missing; rerun stage 20_candidates"
         fi
-        if [ -n "$cand" ] && [ -f "$cf" ]; then _vw_awk flankcand >> "$tmpf" || exit 1; fi
+        VW_CAND_FLANK=""
+        if [ -n "$cand20" ] && [ -f "$cf" ]; then VW_CAND_FLANK=$cf; fi
+        if [ -n "${VW_OUTSIDE:-}" ] && [ -f "$VW_OUTSIDE/CAND_FLANK.bits.tsv" ]; then VW_CAND_FLANK=${VW_CAND_FLANK:+$VW_CAND_FLANK:}$VW_OUTSIDE/CAND_FLANK.bits.tsv; fi
+        export VW_CAND_FLANK
+        if [ -n "$cand" ] && [ -n "$VW_CAND_FLANK" ]; then _vw_awk flankcand >> "$tmpf" || exit 1; fi
         _vw_gzip "$tmpf" "$tmpf.gz"
         rm -f -- "$tmpf"
     fi

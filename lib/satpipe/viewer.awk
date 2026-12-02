@@ -274,7 +274,7 @@ function vw_load_cand(   p, i, j, k, key, n, tk, tp) {
     n = JN[CS]; NCS = 0
     for (i = 1; i <= n; i++) {                       # stable insertion sort by int(id[1:]) (non-digit -> 0)
         k = JK[CS, i]; key = substr(k, 2)
-        key = (key ~ /^[0-9]+$/) ? key + 0 : 0
+        key = (substr(k, 1, 1) != "C") ? 1e15 : (key ~ /^[0-9]+$/) ? key + 0 : 0   # stage-22 copies (S...) after the candidates
         for (j = NCS; j >= 1 && CKEY[j] > key; j--) { CSORT[j + 1] = CSORT[j]; CKEY[j + 1] = CKEY[j] }
         CSORT[j + 1] = k; CKEY[j + 1] = key; NCS++
     }
@@ -330,9 +330,10 @@ function phase_rows(   hd, line, seg, n, i, k, f, out, bed, s, rows, cid, sn, tm
     printf "" > fa; printf "" > fb
     for (j = 1; j <= NCS; j++) {
         cid = CSORT[j]; s = CS SUBSEP cid
-        printf "%s\t%s\t%s\t%s\t%s\t%s\tCANDIDATE_UNCATALOGUED\t%s\n", cid, py_str(vj_req(s, "call")), py_str(vj_req(s, "call_bits")),
+        fl = vj_get(s, "flag"); fl = (fl != "") ? py_str(fl) : "CANDIDATE_UNCATALOGUED"   # stage-22 copies carry their own flag
+        printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", cid, py_str(vj_req(s, "call")), py_str(vj_req(s, "call_bits")),
             (vj_truthy(vj_req(s, "comp")) ? py_str(s SUBSEP "comp") : ""), py_str(vj_req(s, "comp_bits")), py_str(vj_req(s, "delta")),
-            py_str(vj_req(s, "call")) > fa
+            fl, py_str(vj_req(s, "call")) > fa
         bits = vj_req(s, "bits"); line = cid
         for (k = 1; k <= NFAM; k++) { b = vj_get(bits, FAM[k]); line = line "\t" (b != "" ? py_str(b) : "0") }
         print line > fb
@@ -390,22 +391,50 @@ function phase_flankfam(   p, n, L, i, f, k, sp, x, fam) {
     }
 }
 
+# mergeout: stage-22 copies outside the catalogue (VW_OUTSIDE = <run>/outside/scan: candidates_summary.json of the
+# stage-20 scan scripts, flags.tsv id -> OUTSIDE_<CLASS>) appended to the candidates (VW_CAND, may be empty) as entries
+# with a "flag"; writes VW_TMP/cand_merged.json and VW_TMP/outside_ids.txt. No stage 22 output: phase not called.
+function phase_mergeout(   d, line, f, ks, kf, os, of, j, id, c, ids) {
+    d = ENVIRON["VW_OUTSIDE"]
+    if (ENVIRON["VW_CAND"] != "") vj_load(ENVIRON["VW_CAND"], "K")
+    else { jt_init("K", "map"); jt_set("K", "summary", "map", ""); jt_set("K", "flanks", "map", "") }
+    ks = vj_req("K", "summary"); kf = vj_get("K", "flanks"); if (kf == "") kf = jt_set("K", "flanks", "map", "")
+    vj_load(d "/candidates_summary.json", "O")
+    while ((getline line < (d "/flags.tsv")) > 0) { split(line, f, "\t"); FLAG[f[1]] = f[2] }
+    close(d "/flags.tsv")
+    os = vj_req("O", "summary"); of = vj_get("O", "flanks")
+    ids = ENVIRON["VW_TMP"] "/outside_ids.txt"; printf "" > ids
+    for (j = 1; j <= JN[os]; j++) {
+        id = JK[os, j]
+        if (vj_get(ks, id) != "") vfail("viewer: stage-22 copy " id " has the id of a candidate")
+        c = vj_cp(os SUBSEP id, ks, id); jt_set(c, "flag", "str", (id in FLAG) ? FLAG[id] : "OUTSIDE")
+        if (of != "" && vj_get(of, id) != "") vj_cp(of SUBSEP id, kf, id)
+        print id > ids
+    }
+    close(ids)
+    vj_write("K", ENVIRON["VW_TMP"] "/cand_merged.json")
+}
+
 # flankcand: candidate flank rows (viewer.py:151-160)
-function phase_flankcand(   cf, n, rows, j, s, key, call, i, f, k, x, sp) {
+function phase_flankcand(   cf, n, rows, j, s, key, call, i, f, k, x, sp, ncf, cfs, c) {
     vw_load_cand()
     for (j = 1; j <= JN[CS]; j++) {
         s = CS SUBSEP JK[CS, j]
         key = py_str(vj_req(s, "sp")) "|" py_str(vj_req(s, "scf")) ":" (vw_int(vj_req(s, "start")) + 1) "-" vw_int(vj_req(s, "end"))
         CALL_OF[key] = py_str(vj_req(s, "call"))
     }
-    cf = ENVIRON["VW_RUN"] "/candidates/CAND_FLANK.bits.tsv"
-    n = vw_read_tsv(cf, rows, 4)
-    for (i = 1; i <= n; i++) {
-        split(rows[i], f, "\t")
-        key = f[4]; if (match(key, /\|[^|]*$/)) key = substr(key, 1, RSTART - 1)
-        if (!(key in CALL_OF)) vfail("viewer: candidate flank row " f[4] " matches no candidate")
-        sp = f[4]; x = index(sp, "|"); if (x) sp = substr(sp, 1, x - 1)
-        printf "%s\t%d\t%s\t%s\t%s\n", f[1], vw_int_s(f[2]) + 1, f[3], CALL_OF[key], sp
+    # VW_CAND_FLANK: the CAND_FLANK.bits.tsv files (stage 20, stage 22), colon-separated
+    ncf = split(ENVIRON["VW_CAND_FLANK"], cfs, ":")
+    for (c = 1; c <= ncf; c++) {
+        cf = cfs[c]; delete rows
+        n = vw_read_tsv(cf, rows, 4)
+        for (i = 1; i <= n; i++) {
+            split(rows[i], f, "\t")
+            key = f[4]; if (match(key, /\|[^|]*$/)) key = substr(key, 1, RSTART - 1)
+            if (!(key in CALL_OF)) vfail("viewer: candidate flank row " f[4] " matches no candidate")
+            sp = f[4]; x = index(sp, "|"); if (x) sp = substr(sp, 1, x - 1)
+            printf "%s\t%d\t%s\t%s\t%s\n", f[1], vw_int_s(f[2]) + 1, f[3], CALL_OF[key], sp
+        }
     }
 }
 
@@ -491,7 +520,7 @@ function vw_fasta_seq(p,   L, n, i, name, k, w, order, seq, out, s, nn) {
 }
 
 # config: step 8 (viewer.py:205-261) -> viewer_config.json; prints "n_cat n_cand n_ortho n_flag" for the closing line
-function phase_config(   out, fams, i, fam, fd, c, f, view, labels, t, sbk, cdir, mem, j, m, mlist, p, seq, half, h, o, n_cat, n_cand,
+function phase_config(   out, fams, i, fam, fd, c, f, view, labels, t, sbk, cdir, mem, j, m, mlist, p, seq, half, h, o, n_cat, n_cand, n_out, line,
                           n_flag, n_contra, n_with, lists, notes, cnt, LO, LF, LU, best, bestv, x, sl, cand_txt, delta, dambig, mp, ma,
                           decided, nst, st, stx, rule, _np) {
     vw_load_cfg()
@@ -561,20 +590,25 @@ function phase_config(   out, fams, i, fam, fd, c, f, view, labels, t, sbk, cdir
     lists = jt_set("V", "lists", "map", "")
     LO = jt_set(lists, "ortho", "list", ""); LF = jt_set(lists, "flagged", "list", ""); LU = jt_set(lists, "full", "list", "")
     build_lists(LO, LF, LU)
-    n_cat = 0; n_cand = 0
-    for (i = 1; i <= M_N; i++) { if (substr(M_ID[i], 1, 1) == "C") n_cand++; else n_cat++ }
+    n_cat = 0; n_cand = 0; n_out = 0
+    x = ENVIRON["VW_TMP"] "/outside_ids.txt"                     # stage-22 copies (phase mergeout); absent = none
+    while ((getline line < x) > 0) OUTSIDE_ID[line] = 1
+    close(x)
+    for (i = 1; i <= M_N; i++) { if (M_ID[i] in OUTSIDE_ID) n_out++; else if (substr(M_ID[i], 1, 1) == "C") n_cand++; else n_cat++ }
     n_flag = 0; n_contra = 0
     for (i = 0; i < JN[LF]; i++) {
         x = LF SUBSEP i
-        if (substr(JV[x SUBSEP "id"], 1, 1) != "C") n_flag++
+        if (substr(JV[x SUBSEP "id"], 1, 1) != "C" && !(JV[x SUBSEP "id"] in OUTSIDE_ID)) n_flag++
         if (JV[x SUBSEP "cat"] == "UNIQUE_SEED_CONTRADICTION") n_contra++
     }
     n_with = 0; for (i = 0; i < JN[LO]; i++) if (JV[LO SUBSEP i SUBSEP "n"] + 0 > 0) n_with++
     jt_set(cnt, "catalogue_loci", "int", n_cat); jt_set(cnt, "candidates", "int", n_cand); jt_set(cnt, "flagged", "int", n_flag)
     jt_set(cnt, "contradictions", "int", n_contra); jt_set(cnt, "anchorable", "int", JN[LO]); jt_set(cnt, "with_ortholog", "int", n_with)
+    if (n_out) jt_set(cnt, "outside", "int", n_out)              # only with stage 22: files of other runs stay byte-identical
     mp = vw_fmt_g(vj_req(o, "min_pid")); ma = vw_fmt_d(vj_req(o, "min_aln"))
     x = vj_req("C", "arbitration"); delta = vw_fmt_g(vj_req(x, "delta")); dambig = vw_fmt_g(vj_req(x, "delta_ambig"))
     cand_txt = n_cand ? ", plus the " n_cand " uncatalogued candidates (not catalogue members)" : ""
+    if (n_out) cand_txt = cand_txt ", plus the " n_out " copies outside the catalogue (stage 22; not catalogue members)"
     notes = jt_set("V", "notes", "map", "")
     if (decided) {
         nst = 0
@@ -607,6 +641,7 @@ BEGIN {
     else if (_ph == "flankbed") phase_flankbed()
     else if (_ph == "flankfam") phase_flankfam()
     else if (_ph == "flankcand") phase_flankcand()
+    else if (_ph == "mergeout") phase_mergeout()
     else if (_ph == "flanksjson") phase_flanksjson()
     else if (_ph == "subfam") phase_subfam()
     else if (_ph == "scaflen") phase_scaflen()

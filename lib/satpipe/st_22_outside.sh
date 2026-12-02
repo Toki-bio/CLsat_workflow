@@ -62,6 +62,23 @@ st_22_outside() {
     n=$(( $(wc -l < "$out/copies.tsv") - 1 ))
     manifest_set outside_copies "$n"
     say "  copies outside the catalogue above the control threshold: $n"
+    # c. viewer tracks of the copies (classes array_part, near, dispersed): the stage-20 candidate scans, unchanged
+    # (locus +- flank windows per family, +-5 kb flank track, sub-subfamily by the bin call) -> outside/scan/
+    "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && $NF != "hapdup_array" { print $1, $3, $4, $5 + 1, $6 }' "$out/copies.tsv" > "$out/scan_in.tsv"
+    if [ -s "$out/scan_in.tsv" ]; then
+        mkdir -p -- "$out/scan"
+        sh_run 22_outside "" log_name=scan -- python3 "$SCRIPTS/07_post_catalogue/candidate_scan.py" "$out/scan_in.tsv" \
+            "$tables/genomes.tsv" "$tables/families.tsv" "$out/scan" --flank "$(cfg orthology/flank_bp)"
+        sh_run 22_outside "" log_name=scan_flank -- python3 "$SCRIPTS/07_post_catalogue/candidate_flank5k.py" "$out/scan" \
+            "$tables/genomes.tsv" "$tables/families.tsv" --sat-bits "$(cfg expansion/min_bits)"
+        if [ -n "$(cfg_keys subfamily/members 2>/dev/null)" ]; then
+            sh_run 22_outside "" log_name=scan_subfamily -- python3 "$SCRIPTS/07_post_catalogue/candidate_subsubfamily.py" "$out/scan" \
+                "$tables/genomes.tsv" "$tables/families.tsv" "$SUBX" "$tables/members.tsv" --already-doubled \
+                --confident-delta "$(_p8_confident_delta)"
+        fi
+        # class of each copy, for the viewer flag (OUTSIDE_ARRAY_PART / OUTSIDE_NEAR / OUTSIDE_DISPERSED)
+        "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && $NF != "hapdup_array" { print $1, "OUTSIDE_" toupper($NF) }' "$out/copies.tsv" > "$out/scan/flags.tsv"
+    fi
     # d. strand along every catalogue locus and every near / dispersed copy
     "$GAWK" -F'\t' -v OFS='\t' '$1 != "" && $1 !~ /^#/ { print $1, $5, $2, $3, $4 }' "$R/locus_master.tsv" > "$out/catalogue_intervals.tsv"
     "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && ($NF == "near" || $NF == "dispersed") { print $1, $3, $4, $5, $6 }' \
