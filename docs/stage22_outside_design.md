@@ -104,6 +104,13 @@ files; 20 byte-identical to the published `run_gb_v2/viewer` and to the same bui
 - `outside_points.py` (control points, seed 7, 7 per assembly, >= 20 kb, 5 kb inside): identical to the one-off
   `jr_points.tsv` in five assemblies; in unv the pool now excludes L112.2 (a junction locus that the one-off pool still
   allowed, and did not draw), so the unv sample differs. The read-check regression uses the one-off points file.
+- Junction reads on KIT (one-off `jr_points.tsv`, same BAMs): `crossing.tsv` identical for all 145 points (103
+  junctions, 42 controls); mapped lines per animal equal to the one-off (val 22,405, mix 31,571, arm 70,123, uni 369,496).
+- Trace on KIT (29 dispersed copies): `status.tsv`, `regions.tsv`, `flanks_used.tsv` identical; 18 of 19 alignments
+  identical, Sarmm00059 differs in mafft gap placement only (same input; the port's result reproduced by 3 reruns).
+- `outside_views.py` (Monsoon `stage22_test/views_port/`, job 34568908, re-checked independently): aln 302/302,
+  flanks 151/151, orth 11/11, traced 118/118 files identical to CLsat-viewer `solos/`; stacked 102/107, the 5 missing are
+  the copies that the 438-bp rule moved from near to array_part (with the old classes 107/107 and copy_checks.tsv identical).
 - Trace and junction reads: regression on KIT (`/data/V/toki/clsat_map/stage22_port_test/run.sh`, same genomes, BLAST
   databases and reads as the one-off).
 
