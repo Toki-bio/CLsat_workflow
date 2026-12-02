@@ -39,6 +39,31 @@ support, for every locus). Page: a filter catalogue / outside copies; in the loc
 (`inverted junction, read-supported` / `possible assembly join`), the trace and read tables, and the three alignment
 links (MSA-viewer).
 
+## As built (branch, 2026-12-02)
+
+Driver `lib/satpipe/st_22_outside.sh`, scripts in `satpipe/stages/08_outside/`, in run order:
+
+| Step | Script | Output in `<run>/outside/` |
+|---|---|---|
+| queries | `outside_queries.sh` | `q/<fam>x2.fa`, `q/shuf<k>_<fam>x2.fa` (helpers in `q/src/`) |
+| a search | `outside_search.sh` per genome (resumes finished queries) | `search/` |
+| b copies | `outside_copies.sh`, `outside_classify.sh` | `copies/clusters_all.tsv`, `copies/control_counts.tsv`, `removed.bed`, `copies.tsv` |
+| c scan | stage-20 `candidate_scan.py`, `candidate_flank5k.py`, `candidate_subsubfamily.py`, unchanged | `scan/` (+ `scan/flags.tsv`) |
+| e1 orthology | stage-19 `rebuild_ortho_segmented.py`, unchanged, with the run's `orthology.*` | `ortho/` |
+| e1b positions | `outside_positions.sh` | `positions.tsv` |
+| d strand | `outside_strand.sh` (catalogue loci + near/dispersed copies) | `strand/runs.tsv`, `strand/junctions.tsv` |
+| e2 trace | `outside_trace.sh` (`outside.trace`) | `trace/`, BLAST databases in `outside.blast_db_dir` |
+| f reads | `outside_points.py`, `outside_junction_reads.sh`, `outside_readcheck.sh` (only with `outside.reads`) | `points.tsv`, `junction_reads/crossing.tsv`, `readcheck/reads.tsv` |
+| g views | `outside_views.py` (in progress) | `views/` |
+| h json | `outside_json.py` | `outside.json`, `strand.json` |
+
+Viewer: `satpipe viewer` merges `outside/scan/candidates_summary.json` into the candidate rows (phase `mergeout`, flag
+`OUTSIDE_<CLASS>`, sorted after the candidates), appends their bit and flank tracks, keeps them out of the catalogue
+counts (`counts.outside` only when present, so other runs' files stay byte-identical), and copies `outside.json`,
+`strand.json` and `views/` to `<viewer>/outside/`. Page (`satpipe/viewer_html/index.html`, vendored from CLsat-viewer
+109b38c; not yet ported back to the public site): the three flags, a list group, and a per-locus panel (strand track,
+junctions with read status, copy class, position, trace, read alleles, MSA-viewer links).
+
 ## Regression targets (Darevskia, run_gb_v2)
 
 - 594 catalogue loci unchanged (byte-identical catalogue files; the stage only adds).
