@@ -84,6 +84,14 @@ Relative paths are resolved against the directory that holds the config file. Un
 | `anchor.independent` | bool |  | `False` | Families are unrelated (no common frame exists, e.g. different satellites of one genome): each family consensus is its own frame and only sub-subfamilies are rotated, onto their family. Default false: all families must be placeable on the anchor. |
 | `anchor.max_motif_mismatch` | int |  | `1` | Mismatches tolerated between the motif and the start of a rotated sequence (diverged families, e.g. CLsat4, may differ by one base). |
 | `anchor.min_identity` | float |  | `0.6` | Minimum identity of the local alignment to the anchor for a sequence to be placed; below it the stage fails instead of guessing a frame. |
+| `outside.enabled` | bool |  | `False` | Run stage 22. Needs `subfamily.consensuses` (copies are scored against the sub-subfamily consensuses) and the `sear` tool (SINEderella). |
+| `outside.min_bits` | float |  | `60` | A copy is kept when its rescored bits (ssearch36 -z 3 against the sub-subfamily consensuses) reach this; the stage stops if any shuffled control cluster reaches it. |
+| `outside.near_bp` | int |  | `20000` | Class `near`: gap to the nearest catalogue locus at most this; farther (or no locus on the contig) is `dispersed`. A gap of at most one expansion window (`expansion.step_mono` monomers) is `array_part`. |
+| `outside.control_shuffles` | int |  | `5` | Dinucleotide-shuffled copies of each family consensus searched as controls (0 = none; then min_bits is not checked against a control). |
+| `outside.seed` | int |  | `20261111` | Seed of the dinucleotide shuffle. |
+| `outside.sear_args` | str |  | `0.25 65 0` | Arguments after `sear -m -k <query> <genome>` (the one-off CLsat run used 0.25 65 0). |
+| `outside.merge_gap` | int |  | `30` | Hits of the families closer than this are one cluster. |
+| `outside.threads` | int |  | `8` | ssearch36 threads for the rescoring. |
 | `manual_loci` | path |  |  | Optional BED of hand-added loci (L541 in the Darevskia catalogue): chrom start end `<genome>|...` [score strand family]; col 4 must start with a genome code, col 7 (optional) names the family, else the best-scoring family is used. Entries are tagged MANUAL in provenance and listed in the manifest. |
 | `tools` | map -> path |  |  | Optional executable overrides: tool name -> path. The special key `bin_dir` is a directory searched before PATH for every tool. |
 | `viewer.title` | str |  |  | Page title. |

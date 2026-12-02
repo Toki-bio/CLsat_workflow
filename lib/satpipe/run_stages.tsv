@@ -21,3 +21,4 @@
 19_orthology	ssearch36,samtools,minimap2
 20_candidates	ssearch36,samtools,bedtools
 21_anchor	
+22_outside	sear,ssearch36,samtools,bedtools,python3

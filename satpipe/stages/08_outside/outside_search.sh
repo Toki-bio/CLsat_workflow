@@ -11,17 +11,21 @@
 #   loci.tsv     locus_master format: id contig start0 end code ... (only rows of <code> are masked)
 #   queries_dir  one FASTA per query (<name>.fa), already doubled
 # Output: <out_dir>/<code>.<query>.bed (sear BED of hits), <out_dir>/<code>.loci.bed, <out_dir>/<code>.genome
-# Environment: SEAR_ARGS ["0.25 65 0"], CONTIGS (space-separated contig names; toy runs only), WORK [<out_dir>/work]
+# Environment: SEAR [sear], SEAR_ARGS ["0.25 65 0"], CONTIGS (space-separated contig names; toy runs only), WORK [<out_dir>/work]
+# A query whose <code>.<query>.bed exists is skipped (the BED is moved in only when sear succeeded), so a stopped
+# run resumes.
 # Tools: sear, samtools, bedtools, gawk.
 # =============================================================================
 set -euo pipefail
 [[ $# -eq 5 ]] || { echo "Usage: $0 <code> <genome.fa> <loci.tsv> <queries_dir> <out_dir>" >&2; exit 1; }
 CODE=$1; G=$2; LOCI=$3; Q=$4; OUT=$5
-SEAR_ARGS=${SEAR_ARGS:-0.25 65 0}; CONTIGS=${CONTIGS:-}
-for t in sear samtools bedtools gawk; do command -v "$t" > /dev/null || { echo "$t not in PATH" >&2; exit 1; }; done
+SEAR=${SEAR:-sear}; SEAR_ARGS=${SEAR_ARGS:-0.25 65 0}; CONTIGS=${CONTIGS:-}
+for t in "$SEAR" samtools bedtools gawk; do command -v "$t" > /dev/null || { echo "$t not in PATH" >&2; exit 1; }; done
 [[ -s "$G" ]] || { echo "genome missing: $G" >&2; exit 1; }
 export LC_ALL=C
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd -P)
+abs() { printf '%s/%s\n' "$(cd "$(dirname "$1")" && pwd -P)" "$(basename "$1")"; }   # inputs before the cd below
+G=$(abs "$G"); LOCI=$(abs "$LOCI"); Q=$(cd "$Q" && pwd -P)
 W=${WORK:-$OUT/work}/$CODE; mkdir -p "$W"; cd "$W" || exit 1
 if [[ -n "$CONTIGS" ]]; then samtools faidx "$G" $CONTIGS > src.fa; SRC=src.fa; else SRC=$G; fi
 [[ -s "$SRC.fai" ]] || samtools faidx "$SRC"
@@ -33,9 +37,10 @@ samtools faidx "$CODE.fa"
 echo "$CODE masked loci: $(wc -l < loci.bed)  bp: $(gawk '{ s += $3 - $2 } END { print s + 0 }' loci.bed)"
 for qf in "$Q"/*.fa; do
     q=$(basename "$qf" .fa)
+    [[ -f "$OUT/$CODE.$q.bed" ]] && { echo "$CODE $q done before"; continue; }
     cp "$qf" "$q.fa"
     # shellcheck disable=SC2086
-    sear -m -k "$q.fa" "$CODE.fa" $SEAR_ARGS > "sear.$q.log" 2>&1 || { echo "sear failed for $q" >&2; tail -5 "sear.$q.log" >&2; exit 1; }
+    "$SEAR" -m -k "$q.fa" "$CODE.fa" $SEAR_ARGS > "sear.$q.log" 2>&1 || { echo "sear failed for $q" >&2; tail -5 "sear.$q.log" >&2; exit 1; }
     o="${CODE:0:3}-$q.bed"                                      # sear names its output by the first 3 letters of the genome file
     [[ -f "$o" ]] || { echo "no sear output $o" >&2; ls >&2; exit 1; }
     mv "$o" "$OUT/$CODE.$q.bed"; rm -f "${CODE:0:3}-$q.bnk"

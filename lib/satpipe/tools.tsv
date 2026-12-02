@@ -15,3 +15,4 @@ cons	-version	EMBOSS:(\d+\.\d+\.\d+[\w.]*)	EMBOSS:([0-9]+\.[0-9]+\.[0-9]+[A-Za-z
 water	-version	EMBOSS:(\d+\.\d+\.\d+[\w.]*)	EMBOSS:([0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9_.]*)	False	finalisation	EMBOSS	
 blastn	-version	blastn: (\d+\.\d+\.\d+\+?)	blastn: ([0-9]+\.[0-9]+\.[0-9]+\+?)	False	07 (IMO-TaqI comparison)	BLAST+	
 makeblastdb	-version	makeblastdb: (\d+\.\d+\.\d+\+?)	makeblastdb: ([0-9]+\.[0-9]+\.[0-9]+\+?)	False	07	BLAST+	
+sear	-h			False	22	SINEderella sequence search (github Toki-bio/SINEderella); only stage 22 (outside.enabled)	
