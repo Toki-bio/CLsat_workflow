@@ -41,7 +41,7 @@ satpipe viewer "$NEW" --out "$T/t15_viewer_new"
 n=0; d=0
 for f in $(cd "$T/t13_viewer_old" && find . -type f | sort); do n=$((n+1)); cmp -s "$T/t13_viewer_old/$f" "$T/t15_viewer_new/$f" || { d=$((d+1)); echo "E DIFFER $f"; }; done
 echo "E. viewer files: $n, differ: $d"
-diff "$T/t13_viewer_old/index.html" "$T/t15_viewer_new/index.html" | head -6
+diff "$T/t13_viewer_old/index.html" "$T/t15_viewer_new/index.html" | head -6 || true   # a difference is expected here
 (cd "$B/run_gb_v2" && find . -type f ! -path './logs/*' -print0 | sort -z | xargs -0 md5sum) > t15_gbv2.after
 cmp t15_gbv2.before t15_gbv2.after && echo "run_gb_v2 untouched"
 echo T15_DONE
