@@ -78,5 +78,5 @@ n=0; d=0
 for f in $(cd "$B/run_gb_v2/viewer" && find . -type f | sort); do n=$((n+1)); cmp -s "$B/run_gb_v2/viewer/$f" "$T/t13_viewer0/$f" || { d=$((d+1)); echo "C DIFFER $f"; }; done
 echo "C. viewer files: $n, differ: $d; only in one: $(comm -3 <(cd "$B/run_gb_v2/viewer" && find . -type f | sort) <(cd "$T/t13_viewer0" && find . -type f | sort) | wc -l)"
 (cd "$B/run_gb_v2" && find . -type f ! -path './logs/*' -print0 | sort -z | xargs -0 md5sum) > t13_gbv2.md5
-cmp old_md5.before t13_gbv2.md5 && echo "run_gb_v2 untouched"
+cmp <(LC_ALL=C sort -k2 old_md5.before) <(LC_ALL=C sort -k2 t13_gbv2.md5) && echo "run_gb_v2 untouched"   # old_md5.before was sorted in another locale
 echo T13_DONE
