@@ -90,10 +90,12 @@ st_22_outside() {
         THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_strand.sh" "$out/strand_intervals.tsv" \
         "$tables/genomes.tsv" "$out/q" "$tables/families.tsv" "$out/strand"
     local outs=("$out/copies.tsv" "$out/threshold.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
-    # e1. flank orthology of every kept copy: the unchanged stage-19 script with the run's orthology settings, then the
-    # positions (connected components of the copy pairs)
-    if [ "$n" -gt 0 ]; then
-        "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 { print $1, $4, $5, $6, $3, $14, $20 }' "$out/copies.tsv" > "$out/ortho_loci.tsv"
+    # e1. flank orthology of the near and dispersed copies (as the one-off; array parts lie on the arrays' own flanks,
+    # which stage 19 tests): the unchanged stage-19 script with the run's orthology settings, then the positions
+    # (connected components of the copy pairs)
+    if [ -s "$out/copy_intervals.tsv" ]; then
+        "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && ($NF == "near" || $NF == "dispersed") { print $1, $4, $5, $6, $3, $14, $20 }' \
+            "$out/copies.tsv" > "$out/ortho_loci.tsv"
         "$GAWK" -F'\t' 'FNR == NR { ok[$5] = 1; next } ($1 in ok)' "$out/ortho_loci.tsv" "$tables/genomes.tsv" > "$out/ortho_genomes.tsv"
         local -a oargv=(python3 "$SCRIPTS/04_flank_orthology/rebuild_ortho_segmented.py"
             --loci "$out/ortho_loci.tsv" --genomes "$out/ortho_genomes.tsv" --families "$tables/families.tsv" --out "$out/ortho"
