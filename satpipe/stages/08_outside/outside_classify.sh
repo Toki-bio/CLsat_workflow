@@ -76,7 +76,7 @@ IDS=$(dirname "$OUT")/copy_ids.tsv
 gawk -F'\t' -v OFS='\t' -v GT="${GENOMES:-}" -v IDS="$IDS" '
   BEGIN {
       if (GT != "") while ((getline l < GT) > 0) { split(l, g, "\t"); if (g[1] == "" || g[1] ~ /^#/) continue
-          f = g[2] ".fai"; k = 0; while ((getline x < f) > 0) { split(x, c, "\t"); ord[g[1], c[1]] = ++k } close(f) }
+          fai = g[2] ".fai"; k = 0; while ((getline x < fai) > 0) { split(x, c, "\t"); ord[g[1], c[1]] = ++k } close(fai) }
   }
   NR == 1 { hdr = $0; next }
   { n++; row[n] = $0; key[n] = sprintf("%s\t%012d\t%s\t%012d", $3, ((($3, $4) in ord) ? ord[$3, $4] : 0), $4, $5 + 0) }
@@ -92,4 +92,11 @@ gawk -F'\t' -v OFS='\t' -v GT="${GENOMES:-}" -v IDS="$IDS" '
           sub(/^[^\t]*/, id, row[i]); print row[i]
       }
   }' "$tmp/kept.tsv" > "$OUT"
-echo "threshold $t bits; kept copies: $(( $(wc -l < "$OUT") - 1 )); ids: $IDS"
+# borderline list in threshold.tsv: kept copies by their new id, clusters below the threshold as "cluster(bits, not kept)"
+gawk -F'\t' -v OFS='\t' 'FNR == NR { if (FNR > 1) id[$2] = $1; next }
+  $1 == "borderline_copies" && $2 != "-" { n = split($2, a, ","); s = ""
+      for (i = 1; i <= n; i++) { c = a[i]; sub(/\(.*/, "", c); b = a[i]; sub(/^[^(]*/, "", b)
+          s = s (i > 1 ? "," : "") ((c in id) ? id[c] b : c substr(b, 1, length(b) - 1) ", not kept)") }
+      $2 = s }
+  { print }' "$IDS" "$TH" > "$tmp/th" && cp "$tmp/th" "$TH"
+echo "threshold $t bits; kept copies: $(( $(wc -l < "$OUT") - 1 )); ids: $IDS; $(gawk -F'\t' '$1 == "borderline_copies" { print "borderline: " $2 }' "$TH")"
