@@ -49,6 +49,20 @@ links (MSA-viewer).
 - Toy (synthetic, tests/toy): an inserted copy with an empty site in a second genome, an inverted array, a copy 200 bp
   from an array end; each must be classified as built.
 
+## Port tests (Monsoon, `/scratch/sk4386/satpipe_final/stage22_test/`, 2026-12-02)
+
+- `outside_queries.sh` on `run_gb_v2/tables/families.tsv`: the four doubled real queries are identical (md5) to the
+  one-off `solos/q/`; the 20 shuffled queries differ, because the one-off shuffled `solos/scripts/fam4.fa`, whose
+  consensuses start at another rotation than the run's (AAAGAAG start). The stage shuffles the run's own consensuses;
+  the controls only set the threshold, which the classify step re-checks (it stops if any control >= `min_bits`).
+- `outside_copies.sh` on the one-off search output (`solos/res/full`, `solos/q`): `clusters_all.tsv` byte-identical to
+  the one-off (3,694 clusters, real + 5 controls) (job 34568689, `t2.sh`).
+- `outside_classify.sh` (MIN_BITS 60, TAIL_MONO 3, NEAR_BP 20000, removed = the 1 hapdup REMOVED locus from
+  `regions/hapdup.tsv` + `locus_master.prehapdup.tsv`): best control 59.4 bits; 151 kept = 48 array_part, 73 near,
+  29 dispersed, 1 hapdup_array. Per ID identical to the review table `solo_copies_classified_v2.tsv` (43 edge + 5
+  array_part there = 48 array_part here) (`t3.sh`).
+- Not yet run through the port: `outside_search.sh` (sear on the masked genomes; the one-off output was used as input).
+
 ## Open items
 
 - D. valentini Dv3 HiFi path on Monsoon (used 2026-11-16 by night1108/T3_unihifi); the other three are in
