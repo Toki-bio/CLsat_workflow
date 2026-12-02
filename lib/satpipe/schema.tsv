@@ -109,6 +109,17 @@ outside/seed	int	False		int	20261111	20261111	20261111	0										default	Seed o
 outside/sear_args	str	False		str	"0.25 65 0"	0.25 65 0	'0.25 65 0'											default	Arguments after `sear -m -k <query> <genome>` (the one-off CLsat run used 0.25 65 0).
 outside/merge_gap	int	False		int	30	30	30	0										default	Hits of the families closer than this are one cluster.
 outside/threads	int	False		int	8	8	8	1										default	ssearch36 threads for the rescoring.
+outside/strand_win_bits	float	False		int	40	40	40	0										default	Strand scan: a window (one monomer at half-monomer steps, best family hit by ssearch36) counts only at or above these bits.
+outside/junction_min_windows	int	False		int	4	4	4	1										default	A strand junction = a run of at least this many windows on one strand meeting a run of at least this many on the other.
+outside/trace	bool	False		bool	true	True	True											default	Trace every near and dispersed copy to the same place in the other assemblies by its nearest single-copy 400-bp flank windows (megablast): present / empty / other sequence / one flank / not found.
+outside/blast_db_dir	path	False		null	null	None	None											derived	Folder of the whole-genome BLAST databases used by the trace (made when absent, kept for reruns; several GB). Default: <out_dir>/outside/blastdb.
+outside/reads	map	False	list	null	null	None	None						^[A-Za-z0-9_]+$	^[A-Za-z0-9_]+$				default	Genome code -> the animal's long-read files (BAM or FASTA). Codes with the same list (two haplotypes of one animal) share one read set. Given: junctions and control points are checked for reads crossing them, and traced copies with single-copy windows on both sides for reads spanning them.
+outside/reads/<key>	list	False	path	null	null	None	None										1	default	
+outside/reads/<key>/<item>	path	False		null	null	None	None											default	
+outside/control_points	int	False		int	7	7	7	0										default	Junction read check: control points per assembly (catalogue loci >= 20 kb without a junction, a random position >= 5 kb inside).
+outside/control_seed	int	False		int	7	7	7	0										default	Seed (Python random) of the control points.
+outside/repeat_sample_reads	int	False		int	50000	50000	50000	0										default	Copy read check: fishing words seen at least repeat_min_count times in this many reads of the first animal are repeats and are dropped (0 = keep every word).
+outside/repeat_min_count	int	False		int	5	5	5	1										default	See repeat_sample_reads.
 manual_loci	path	False		null	null	None	None											default	Optional BED of hand-added loci (L541 in the Darevskia catalogue): chrom start end `<genome>|...` [score strand family]; col 4 must start with a genome code, col 7 (optional) names the family, else the best-scoring family is used. Entries are tagged MANUAL in provenance and listed in the manifest.
 tools	map	False	path	null	null	None	None						^[A-Za-z0-9_\-]+$	^[A-Za-z0-9_-]+$				default	Optional executable overrides: tool name -> path. The special key `bin_dir` is a directory searched before PATH for every tool.
 tools/<key>	path	False		null	null	None	None											default	

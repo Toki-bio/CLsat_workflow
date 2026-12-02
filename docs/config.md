@@ -92,6 +92,15 @@ Relative paths are resolved against the directory that holds the config file. Un
 | `outside.sear_args` | str |  | `0.25 65 0` | Arguments after `sear -m -k <query> <genome>` (the one-off CLsat run used 0.25 65 0). |
 | `outside.merge_gap` | int |  | `30` | Hits of the families closer than this are one cluster. |
 | `outside.threads` | int |  | `8` | ssearch36 threads for the rescoring. |
+| `outside.strand_win_bits` | float |  | `40` | Strand scan: a window (one monomer at half-monomer steps, best family hit by ssearch36) counts only at or above these bits. |
+| `outside.junction_min_windows` | int |  | `4` | A strand junction = a run of at least this many windows on one strand meeting a run of at least this many on the other. |
+| `outside.trace` | bool |  | `True` | Trace every near and dispersed copy to the same place in the other assemblies by its nearest single-copy 400-bp flank windows (megablast): present / empty / other sequence / one flank / not found. |
+| `outside.blast_db_dir` | path |  |  | Folder of the whole-genome BLAST databases used by the trace (made when absent, kept for reruns; several GB). Default: <out_dir>/outside/blastdb. |
+| `outside.reads` | map -> list |  |  | Genome code -> the animal's long-read files (BAM or FASTA). Codes with the same list (two haplotypes of one animal) share one read set. Given: junctions and control points are checked for reads crossing them, and traced copies with single-copy windows on both sides for reads spanning them. |
+| `outside.control_points` | int |  | `7` | Junction read check: control points per assembly (catalogue loci >= 20 kb without a junction, a random position >= 5 kb inside). |
+| `outside.control_seed` | int |  | `7` | Seed (Python random) of the control points. |
+| `outside.repeat_sample_reads` | int |  | `50000` | Copy read check: fishing words seen at least repeat_min_count times in this many reads of the first animal are repeats and are dropped (0 = keep every word). |
+| `outside.repeat_min_count` | int |  | `5` | See repeat_sample_reads. |
 | `manual_loci` | path |  |  | Optional BED of hand-added loci (L541 in the Darevskia catalogue): chrom start end `<genome>|...` [score strand family]; col 4 must start with a genome code, col 7 (optional) names the family, else the best-scoring family is used. Entries are tagged MANUAL in provenance and listed in the manifest. |
 | `tools` | map -> path |  |  | Optional executable overrides: tool name -> path. The special key `bin_dir` is a directory searched before PATH for every tool. |
 | `viewer.title` | str |  |  | Page title. |

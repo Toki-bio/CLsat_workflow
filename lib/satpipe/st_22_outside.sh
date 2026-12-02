@@ -62,5 +62,47 @@ st_22_outside() {
     n=$(( $(wc -l < "$out/copies.tsv") - 1 ))
     manifest_set outside_copies "$n"
     say "  copies outside the catalogue above the control threshold: $n"
-    emit_outputs "$out/copies.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv"
+    # d. strand along every catalogue locus and every near / dispersed copy
+    "$GAWK" -F'\t' -v OFS='\t' '$1 != "" && $1 !~ /^#/ { print $1, $5, $2, $3, $4 }' "$R/locus_master.tsv" > "$out/catalogue_intervals.tsv"
+    "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && ($NF == "near" || $NF == "dispersed") { print $1, $3, $4, $5, $6 }' \
+        "$out/copies.tsv" > "$out/copy_intervals.tsv"
+    cat "$out/catalogue_intervals.tsv" "$out/copy_intervals.tsv" > "$out/strand_intervals.tsv"
+    sh_run 22_outside "" log_name=strand WIN_BITS="$(cfg outside/strand_win_bits)" MIN_RUN="$(cfg outside/junction_min_windows)" \
+        THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_strand.sh" "$out/strand_intervals.tsv" \
+        "$tables/genomes.tsv" "$out/q" "$tables/families.tsv" "$out/strand"
+    local outs=("$out/copies.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
+    # e. trace of the near and dispersed copies (id code contig start1 end family subfamily)
+    if [ "$(cfg outside/trace)" = True ] && [ -s "$out/copy_intervals.tsv" ]; then
+        local db=$out/blastdb
+        case $(cfg_type outside/blast_db_dir 2>/dev/null) in path|str) db=$(cfg outside/blast_db_dir) ;; esac
+        "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && ($NF == "near" || $NF == "dispersed") { print $1, $3, $4, $5 + 1, $6, $14, $13 }' \
+            "$out/copies.tsv" > "$out/trace_in.tsv"
+        sh_run 22_outside "" log_name=trace THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_trace.sh" \
+            "$out/trace_in.tsv" "$tables/genomes.tsv" "$out/q" "$db" "$out/trace"
+        outs+=("$out/trace/status.tsv" "$out/trace/flanks_used.tsv")
+    fi
+    # f. reads: junction and control points crossed; traced copies spanned (alleles)
+    : > "$out/reads.tsv"
+    local k i
+    while IFS= read -r k; do
+        while IFS= read -r i; do printf '%s\t%s\n' "$k" "$(cfg "outside/reads/$k/$i")" >> "$out/reads.tsv"; done < <(cfg_keys "outside/reads/$k")
+    done < <(cfg_keys outside/reads 2>/dev/null || true)
+    if [ -s "$out/reads.tsv" ]; then
+        sh_run 22_outside "" log_name=points -- python3 "$SCRIPTS/08_outside/outside_points.py" "$out/strand/junctions.tsv" \
+            "$out/catalogue_intervals.tsv" "$out/points.tsv" --seed "$(cfg outside/control_seed)" --n "$(cfg outside/control_points)"
+        sh_run 22_outside "" log_name=junction_reads THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_junction_reads.sh" \
+            "$out/points.tsv" "$tables/genomes.tsv" "$out/reads.tsv" "$out/junction_reads"
+        outs+=("$out/junction_reads/crossing.tsv")
+        if [ -f "$out/trace/flanks_used.tsv" ]; then
+            "$GAWK" -F'\t' '$4 == "L_unique=1" && $5 == "R_unique=1" { print $1 }' "$out/trace/flanks_used.tsv" > "$out/readcheck_ids.txt"
+            if [ -s "$out/readcheck_ids.txt" ]; then
+                sh_run 22_outside "" log_name=readcheck WF_READS="$(cfg outside/repeat_sample_reads)" WF_MIN="$(cfg outside/repeat_min_count)" -- \
+                    bash "$SCRIPTS/08_outside/outside_readcheck.sh" "$out/readcheck_ids.txt" "$out/trace_in.tsv" "$out/trace" \
+                    "$out/q" "$tables/genomes.tsv" "$out/reads.tsv" "$out/readcheck"
+                outs+=("$out/readcheck/reads.tsv")
+            fi
+        fi
+    fi
+    say "  strand junctions: $(wc -l < "$out/strand/junctions.tsv") in $(cut -f1 "$out/strand/junctions.tsv" | sort -u | wc -l) intervals"
+    emit_outputs "${outs[@]}"
 }
