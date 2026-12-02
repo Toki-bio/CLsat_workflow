@@ -71,6 +71,40 @@ st_22_outside() {
         THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_strand.sh" "$out/strand_intervals.tsv" \
         "$tables/genomes.tsv" "$out/q" "$tables/families.tsv" "$out/strand"
     local outs=("$out/copies.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
+    # e1. flank orthology of every kept copy: the unchanged stage-19 script with the run's orthology settings, then the
+    # positions (connected components of the copy pairs)
+    if [ "$n" -gt 0 ]; then
+        "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 { print $1, $4, $5, $6, $3, $14, $20 }' "$out/copies.tsv" > "$out/ortho_loci.tsv"
+        "$GAWK" -F'\t' 'FNR == NR { ok[$5] = 1; next } ($1 in ok)' "$out/ortho_loci.tsv" "$tables/genomes.tsv" > "$out/ortho_genomes.tsv"
+        local -a oargv=(python3 "$SCRIPTS/04_flank_orthology/rebuild_ortho_segmented.py"
+            --loci "$out/ortho_loci.tsv" --genomes "$out/ortho_genomes.tsv" --families "$tables/families.tsv" --out "$out/ortho"
+            --flank "$(cfg orthology/flank_bp)" --min-aln "$(cfg orthology/min_aln)" --min-pid "$(cfg orthology/min_pid)"
+            --guard "$(cfg orthology/guard_bp)")
+        local p steps
+        if [ "$(cfg orthology/tandem_mask)" = True ]; then
+            while IFS= read -r p; do
+                "$GAWK" -F'\t' -v c="${p%%$'\t'*}" '$1 == c { f = 1 } END { exit !f }' "$out/ortho_genomes.tsv" \
+                    && oargv+=(--trf-dat "${p%%$'\t'*}=${p#*$'\t'}")
+            done < <(_orth_trf)
+        fi
+        if [ "$(cfg orthology/single_copy)" = True ]; then
+            oargv+=(--single-copy --copy-min-pid "$(cfg orthology/copy_min_pid)" --copy-min-aln "$(cfg orthology/copy_min_aln)"
+                    --threads "$(cfg expansion/jobs)")
+        fi
+        if _orth_float_gt0 "$(cfg orthology/clear_margin)"; then
+            oargv+=(--clear-margin "$(cfg orthology/clear_margin)")
+            [ "$(cfg orthology/reciprocal)" = True ] && oargv+=(--reciprocal)
+        fi
+        steps=$(cfg orthology/extend_steps); steps=${steps#[}; steps=${steps%]}; steps=${steps//, /,}
+        if [ "$(cfg orthology/repeat_mask)" = True ]; then
+            oargv+=(--repeat-mask --mask-min-aln "$(cfg orthology/mask_min_aln)")
+            [ -z "$steps" ] || oargv+=(--extend-steps "$steps")
+        fi
+        sh_run 22_outside "" log_name=ortho -- "${oargv[@]}"
+        sh_run 22_outside "" log_name=positions -- bash "$SCRIPTS/08_outside/outside_positions.sh" "$out/copies.tsv" \
+            "$out/ortho/ortho_pairs.tsv" "$RUN/ortho/ortho_pairs.tsv" "$tables/genomes.tsv" "$out/positions.tsv"
+        outs+=("$out/ortho/ortho_pairs.tsv" "$out/ortho/flank_class.tsv" "$out/positions.tsv")
+    fi
     # e. trace of the near and dispersed copies (id code contig start1 end family subfamily)
     if [ "$(cfg outside/trace)" = True ] && [ -s "$out/copy_intervals.tsv" ]; then
         local db=$out/blastdb
