@@ -85,7 +85,7 @@ Relative paths are resolved against the directory that holds the config file. Un
 | `anchor.max_motif_mismatch` | int |  | `1` | Mismatches tolerated between the motif and the start of a rotated sequence (diverged families, e.g. CLsat4, may differ by one base). |
 | `anchor.min_identity` | float |  | `0.6` | Minimum identity of the local alignment to the anchor for a sequence to be placed; below it the stage fails instead of guessing a frame. |
 | `outside.enabled` | bool |  | `False` | Run stage 22. Needs `subfamily.consensuses` (copies are scored against the sub-subfamily consensuses) and the `sear` tool (SINEderella). |
-| `outside.min_bits` | float |  | `60` | A copy is kept when its rescored bits (ssearch36 -z 3 against the sub-subfamily consensuses) reach this; the stage stops if any shuffled control cluster reaches it. |
+| `outside.min_bits` | float |  | `65` | A copy is kept when its rescored bits (ssearch36 -z 3 against the sub-subfamily consensuses) reach this; the stage stops if any shuffled control cluster reaches it. 65 (owner 2026-12-02): run_gb_v2 real copies have none between 58.8 and 67.7 bits, controls reach 62.4. |
 | `outside.near_bp` | int |  | `20000` | Class `near`: gap to the nearest catalogue locus at most this; farther (or no locus on the contig) is `dispersed`. A gap of at most one expansion window (`expansion.step_mono` monomers) is `array_part`. |
 | `outside.control_shuffles` | int |  | `5` | Dinucleotide-shuffled copies of each family consensus searched as controls (0 = none; then min_bits is not checked against a control). |
 | `outside.seed` | int |  | `20261111` | Seed of the dinucleotide shuffle. |

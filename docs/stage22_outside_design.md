@@ -127,3 +127,12 @@ files; 20 byte-identical to the published `run_gb_v2/viewer` and to the same bui
 `--cover-end`; stage 22 scans copies with `--win-mono 1 --cover-end`, so a copy shorter than two monomers still gets
 window bars. Control (Monsoon `stage22_test/tp4.sh`, job 34568991): stage 20 rerun with the edited scripts on run_gb_v2
 gives `candidates_summary.json`, `CAND_CLsat1-4.bits.tsv` and `CAND_FLANK.bits.tsv` byte-identical to the published run.
+
+## Threshold 65 bits (owner 2026-12-02)
+
+The whole-stage run on run_gb_v2 (Monsoon `stage22_test/run_gb_v2_s22`, job 34568926) made its own shuffled controls
+from the run's family consensuses (AAAGAAG frame); one control cluster reached 62.4 bits (unn, shuf1, CLsat2, 185 bp,
+71 %), so the classify step stopped at MIN_BITS 60, as designed. The one-off controls (shuffled from `fam4.fa`, another
+rotation) reached 59.4. Real copies: none between 58.8 and 67.7 bits; 151 at >= 60 and the same 151 at >= 65 (same
+intervals as the one-off apart from two ends moved by sear noise: JAWDKN010000111.1 end 1047542 vs 1047521,
+JAWDKO010000013.1 start 92523 vs 92550). Owner's decision: `outside.min_bits` = 65.

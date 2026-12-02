@@ -12,13 +12,13 @@
 # Usage: outside_classify.sh <clusters_all.tsv> <removed.bed> <out.tsv>
 #   removed.bed  contig start0 end locus code of the loci removed by the haplotype-duplicate rule (may be empty)
 # Output: <out.tsv> = the kept rows of clusters_all.tsv (set real) with a column `class` added
-# Environment: MIN_BITS [60], TAIL_MONO [3], NEAR_BP [20000]
+# Environment: MIN_BITS [65], TAIL_MONO [3], NEAR_BP [20000]
 # Tools: bedtools, gawk.
 # =============================================================================
 set -euo pipefail
 [[ $# -eq 3 ]] || { echo "Usage: $0 <clusters_all.tsv> <removed.bed> <out.tsv>" >&2; exit 1; }
 CL=$1; RM=$2; OUT=$3
-MIN_BITS=${MIN_BITS:-60}; TAIL_MONO=${TAIL_MONO:-3}; NEAR_BP=${NEAR_BP:-20000}
+MIN_BITS=${MIN_BITS:-65}; TAIL_MONO=${TAIL_MONO:-3}; NEAR_BP=${NEAR_BP:-20000}
 export LC_ALL=C
 ctl=$(gawk -F'\t' 'NR > 1 && $2 != "real" && $17 + 0 > m { m = $17 + 0 } END { print m + 0 }' "$CL")
 gawk -v m="$ctl" -v t="$MIN_BITS" 'BEGIN { if (m >= t) { printf "outside_classify: a control cluster scores %s bits, not below MIN_BITS %s\n", m, t > "/dev/stderr"; exit 1 } }'
