@@ -293,6 +293,9 @@
         <option value="NO_SEED_RESOLVED" title="No seed fell in this locus; family assigned by the symmetric rescan alone.">NO_SEED_RESOLVED</option>
         <option value="NO_SEED_AMBIGUOUS" title="No seed; rescan assignment with a small margin.">NO_SEED_AMBIGUOUS</option>
         <option value="CANDIDATE_UNCATALOGUED" title="CLsat-matching locus absent from the published catalogue; shown for inspection only, not a catalogue member.">CANDIDATE_UNCATALOGUED</option>
+        <option value="OUTSIDE_ARRAY_PART" title="Copy found outside the catalogue (stage 22) within one expansion window of a cataloged array: the array continues past its catalogue end. Not a catalogue member.">OUTSIDE_ARRAY_PART</option>
+        <option value="OUTSIDE_NEAR" title="Copy found outside the catalogue (stage 22) within 20 kb of a cataloged array. Not a catalogue member.">OUTSIDE_NEAR</option>
+        <option value="OUTSIDE_DISPERSED" title="Copy found outside the catalogue (stage 22), farther than 20 kb from any cataloged array. Not a catalogue member.">OUTSIDE_DISPERSED</option>
       </select>
     </div>
     <div class="row" title="Filter loci by assigned CLsat family or sub-subfamily. Hold Ctrl (Cmd on Mac) to select several.">
@@ -417,6 +420,9 @@
           <span style="color:#64748b;">Select a locus and click &ldquo;Show flanks &amp; orthologs&rdquo;.</span>
         </div>
 
+        <!-- Stage 22: strand along the locus and, for copies outside the catalogue, class, trace, reads, alignments -->
+        <div id="outsideView" style="display:none; font-size:11px; margin:6px 0; background:#0c1118; border:1px solid #1e293b; border-radius:6px; padding:8px; max-height:340px; overflow-y:auto;"></div>
+
       </div>
 
       <div class="hint" id="detailHint"><b style="color:#fbbf24;">Bars are overlaid, not stacked</b> &mdash; every family's track is drawn at each scan window position with the tallest behind, so each colour&rsquo;s height is that family&rsquo;s own bitscore, not a cumulative total. Colors = CLsat consensus.
@@ -439,6 +445,8 @@ const FILE_BITS_MATRIX   = "MASTER.locus_bits.tsv";
   const FILE_ORTHOLOGS     = "flank_orthologs.json";
   const FILE_SUBFAM        = "subfamily.json";
   const FILE_TERMINAL      = "terminal_monomers.json";
+  const FILE_OUTSIDE       = "outside/outside.json";   // stage 22 (optional)
+  const FILE_STRAND        = "outside/strand.json";    // stage 22 (optional)
 
 // Per-window bitscore files (one per family) -- filled from viewer_config.json
 let FILE_BITS_CLSAT = {};
@@ -538,7 +546,10 @@ function applyViewerConfig(cfg){
 
 /** In-page manual: every count and locus name of the run comes from the lists in viewer_config.json. */
 function fillManualCounts(){
-  const cat = FLAGGED_LOCI.filter(d => d.cat !== "CANDIDATE_UNCATALOGUED"), cand = FLAGGED_LOCI.length - cat.length;
+  const isOut = d => String(d.cat || "").startsWith("OUTSIDE_");
+  const outIds = new Set(FLAGGED_LOCI.filter(isOut).map(d => d.id));
+  const cat = FLAGGED_LOCI.filter(d => d.cat !== "CANDIDATE_UNCATALOGUED" && !isOut(d));
+  const cand = FLAGGED_LOCI.filter(d => d.cat === "CANDIDATE_UNCATALOGUED").length, nout = outIds.size;
   const nOf = c => cat.filter(d => d.cat === c).length;
   const contra = cat.filter(d => d.cat === "UNIQUE_SEED_CONTRADICTION").map(d => d.id);
   const ids = a => a.slice(0, 8).join(", ") + (a.length > 8 ? ", \u2026" : "");
@@ -557,9 +568,10 @@ function fillManualCounts(){
     priv: ORTHO_LOCI.filter(d => d.n === 0).length,
     priv2: ORTHO_LOCI.filter(d => d.n === 0 && d.nuf === 2).length,
     maxasm: Math.max(0, ...ORTHO_LOCI.map(d => Object.keys(d.partners || {}).length)),
-    full: FULL_TABLE.filter(d => !String(d.id).startsWith("C")).length,
+    full: FULL_TABLE.filter(d => !String(d.id).startsWith("C") && !outIds.has(d.id)).length,
     flagcat: cat.length,
-    candtxt: cand ? " (plus the " + pl(cand, "uncatalogued candidate", "uncatalogued candidates") + ", listed for inspection)" : "",
+    candtxt: (cand ? " (plus the " + pl(cand, "uncatalogued candidate", "uncatalogued candidates") + ", listed for inspection)" : "")
+           + (nout ? " (plus the " + pl(nout, "copy", "copies") + " found outside the catalogue, listed for inspection)" : ""),
     contratxt: contra.length ? pl(contra.length, "locus", "loci") + " (" + ids(contra) + ")" : "none in this run",
     othertxt: other.length ? other.join(", ") : "none",
   };
@@ -2301,6 +2313,8 @@ const BASE_URL = getBaseUrl();
 let loci = [];            // {id, sp, scf, start, end, name}
 let assignments = {};     // id -> {seed, seedBits, best, bestBits, delta, flag}
   let flankData = null;     // locus -> {LF,RF,subtype,n_monomers,...}
+  let outsideData = null;   // stage 22: {copies: {id: {...}}, positions: {...}}
+  let strandData = null;    // stage 22: {interval id: {code, runs, junctions: [...]}}
   let orthoData = null;     // {LF:{thr:{locus:[...]}}, RF:{...}}
   let subfamData = null;    // locus -> {major,subfamily,pid,bits,second,delta,confident}
   let terminalData = null;  // locus -> {start:{...},end:{...}}
@@ -2614,7 +2628,10 @@ function populateLocusTable(){
     'NO_SEED_RESOLVED': '#2dd4bf',
     'NO_SEED_AMBIGUOUS': '#5eead4',
     'UNIQUE_SEED_ONLY': '#34d399',
-    'CANDIDATE_UNCATALOGUED': '#64748b'
+    'CANDIDATE_UNCATALOGUED': '#64748b',
+    'OUTSIDE_ARRAY_PART': '#a16207',
+    'OUTSIDE_NEAR': '#ca8a04',
+    'OUTSIDE_DISPERSED': '#eab308'
   };
   let html = '';
   for (const r of rows) {
@@ -2846,6 +2863,9 @@ function flagShortLabel(flag){
     case "NO_SEED_AMBIGUOUS":                return "NOSEED?";
     case "UNIQUE_SEED_ONLY":                 return "OK";
     case "CANDIDATE_UNCATALOGUED":           return "CAND";
+    case "OUTSIDE_ARRAY_PART":               return "OUT-ARR";
+    case "OUTSIDE_NEAR":                     return "OUT-NEAR";
+    case "OUTSIDE_DISPERSED":                return "OUT-DISP";
     default: return flag || "";
   }
 }
@@ -3143,6 +3163,73 @@ function selectLocus(l){
   // Draw detail
   drawDetailForLocus(l);
   if (typeof drawBorderMarkers === "function") drawBorderMarkers();
+  renderOutsidePanel(l);
+}
+
+/** Stage 22 panel: strand runs and inverted junctions of any locus; for a copy outside the catalogue its class,
+ *  position, trace in the other assemblies, read alleles and the alignment views (MSA-viewer links). */
+const JUNCTION_COLOURS = {"read-supported": "#34d399", "possible assembly join": "#f87171", "too few reads": "#94a3b8", "no read check": "#64748b"};
+function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+function msaLink(rel, title){
+  const url = new URL("outside/" + rel, location.href).href;
+  return `<a href="https://toki-bio.github.io/MSA-viewer/?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}" target="_blank" rel="noopener">${escHtml(title)}</a>`;
+}
+function renderOutsidePanel(l){
+  const box = document.getElementById("outsideView");
+  if (!box) return;
+  const st = strandData ? strandData[l.id] : null, cp = (outsideData && outsideData.copies) ? outsideData.copies[l.id] : null;
+  if (!st && !cp){ box.style.display = "none"; box.innerHTML = ""; return; }
+  let h = "";
+  if (st && st.runs){
+    // strand track: one block per run, width = windows in the run (one window = one monomer, half-monomer steps)
+    const runs = st.runs.split(" ").map(r => { const m = r.match(/^(\d+)([+-])(.*)$/); return m ? {n: +m[1], s: m[2], f: m[3].replace(/^:/, "").split(":").join(", ")} : null; }).filter(Boolean);
+    const tot = runs.reduce((a, r) => a + r.n, 0) || 1;
+    h += `<div style="color:#e5e7eb;font-weight:700;margin-bottom:3px;">Strand along the ${cp ? "copy" : "locus"} <span style="color:#64748b;font-weight:400;">(windows of one monomer at half-monomer steps, best family hit; blue = +, orange = &minus;)</span></div>`;
+    h += `<div style="display:flex;height:14px;border:1px solid #1e293b;border-radius:3px;overflow:hidden;margin-bottom:4px;">` +
+         runs.map(r => `<div title="${r.n} windows on ${r.s} (${escHtml(r.f)})" style="width:${(100 * r.n / tot).toFixed(3)}%;background:${r.s === "+" ? "#3b82f6" : "#f59e0b"};"></div>`).join("") + `</div>`;
+  }
+  if (st && st.junctions && st.junctions.length){
+    h += `<div style="color:#e5e7eb;margin:4px 0 2px;">Inverted junctions (head-to-head or tail-to-tail): ${st.junctions.length}</div><table style="border-collapse:collapse;">`;
+    h += `<tr style="color:#94a3b8;"><td>position</td><td style="padding-left:8px;">left run</td><td style="padding-left:8px;">right run</td><td style="padding-left:8px;">reads crossing / touching</td><td style="padding-left:8px;">status</td></tr>`;
+    for (const j of st.junctions){
+      const col = JUNCTION_COLOURS[j.status] || "#94a3b8";
+      h += `<tr><td>${escHtml(j.contig)}:${Number(j.pos).toLocaleString()}</td><td style="padding-left:8px;">${escHtml(j.left)}</td><td style="padding-left:8px;">${escHtml(j.right)}</td>` +
+           `<td style="padding-left:8px;">${j.crossing_reads == null ? "&ndash;" : j.crossing_reads + " / " + j.reads_touching}</td>` +
+           `<td style="padding-left:8px;color:${col};font-weight:700;">${j.status === "read-supported" ? "inverted junction, read-supported" : escHtml(j.status)}</td></tr>`;
+    }
+    h += `</table>`;
+  }
+  if (cp){
+    const pos = cp.position && outsideData.positions ? outsideData.positions[cp.position] : null;
+    h += `<div style="color:#e5e7eb;font-weight:700;margin:6px 0 2px;">Copy outside the catalogue: ${escHtml(cp.class.replace("_", " "))}</div>`;
+    h += `<div>${escHtml(cp.subfamily)} (${escHtml(cp.family)}), ${escHtml(cp.n_mono)} monomers, ${escHtml(cp.bits)} bits, strand ${escHtml(cp.strand)}; ` +
+         (cp.nearest_locus && cp.nearest_locus !== "NA" ? `nearest array ${escHtml(cp.nearest_locus)} at ${Number(cp.dist_locus).toLocaleString()} bp` : "no cataloged array on this contig") + `</div>`;
+    if (pos) h += `<div>Orthologous position ${escHtml(cp.position)} (flank pairs): ${escHtml(pos.members)}` + (pos.view ? ` &middot; ${msaLink(pos.view, cp.position + " members with flanks")}` : "") + `</div>`;
+    if (cp.trace){
+      h += `<div style="color:#e5e7eb;margin:4px 0 2px;">Same place in the other assemblies (single-copy flank windows)</div><table style="border-collapse:collapse;">`;
+      h += `<tr style="color:#94a3b8;"><td>assembly</td><td style="padding-left:8px;">status</td><td style="padding-left:8px;">gap bp</td><td style="padding-left:8px;">CLsat bp</td></tr>`;
+      for (const [t, r] of Object.entries(cp.trace))
+        h += `<tr><td>${escHtml(t)}</td><td style="padding-left:8px;">${escHtml(r.status)}</td><td style="padding-left:8px;">${escHtml(r.gap)}</td><td style="padding-left:8px;">${escHtml(r.clsat_bp)}</td></tr>`;
+      h += `</table>`;
+    }
+    if (cp.reads){
+      h += `<div style="color:#e5e7eb;margin:4px 0 2px;">Reads spanning the place (the animal's own long reads; allele = sequence between the flank windows)</div><table style="border-collapse:collapse;">`;
+      h += `<tr style="color:#94a3b8;"><td>reads of</td><td style="padding-left:8px;">read assigned to</td><td style="padding-left:8px;">reads</td><td style="padding-left:8px;">allele bp</td><td style="padding-left:8px;">CLsat bp</td></tr>`;
+      for (const [an, rs] of Object.entries(cp.reads)){
+        const g = {};
+        for (const r of rs){ const k = r.assembly + "\t" + r.allele_bp + "\t" + r.clsat_bp; g[k] = (g[k] || 0) + 1; }
+        const keys = Object.keys(g).sort((a, b) => g[b] - g[a]);
+        for (const k of keys){ const [asm, bp, cl] = k.split("\t");
+          h += `<tr><td>${escHtml(an)}</td><td style="padding-left:8px;">${escHtml(asm)}</td><td style="padding-left:8px;">${g[k]}</td><td style="padding-left:8px;">${escHtml(bp)}</td><td style="padding-left:8px;">${escHtml(cl)}</td></tr>`; }
+      }
+      h += `</table>`;
+    }
+    if (cp.views){
+      const names = {aln: "copy vs tiled consensus", stacked: "monomers stacked", traced: "across assemblies", flanks: "flanks"};
+      h += `<div style="margin-top:4px;">Alignments: ` + Object.keys(names).filter(k => cp.views[k]).map(k => msaLink(cp.views[k], l.id + " " + names[k])).join(" &middot; ") + `</div>`;
+    }
+  }
+  box.innerHTML = h; box.style.display = "block";
 }
 
 // If the selected locus would render narrower than MIN_PX at the current overview zoom,
@@ -3180,7 +3267,10 @@ const FLAG_TOOLTIPS = {
   'SEGMENT_RESOLVED_AMBIGUOUS': 'Segment assigned by bitscore, but the winning margin was small (<DELTA_AMBIG).',
   'NO_SEED_RESOLVED': 'No seed fell inside this locus; the family is the rescan winner (L540; L541 was added by hand).',
   'NO_SEED_AMBIGUOUS': 'No seed; rescan winner with a small margin (<DELTA_AMBIG).',
-  'CANDIDATE_UNCATALOGUED': 'CLsat-matching array found by the post-catalogue singleton screen; shown for inspection, not a catalogue member.'
+  'CANDIDATE_UNCATALOGUED': 'CLsat-matching array found by the post-catalogue singleton screen; shown for inspection, not a catalogue member.',
+  'OUTSIDE_ARRAY_PART': 'Copy outside the catalogue (stage 22: search with the cataloged arrays masked) within one expansion window of an array: the array continues past its catalogue end. Not a catalogue member.',
+  'OUTSIDE_NEAR': 'Copy outside the catalogue (stage 22) within 20 kb of a cataloged array. Not a catalogue member.',
+  'OUTSIDE_DISPERSED': 'Copy outside the catalogue (stage 22), farther than 20 kb from any cataloged array or on a contig without one. Not a catalogue member.'
 };
 // Δ convention (all flags, since 2026-10-15): assigned-family bits − strongest other family. Negative = another family scored higher.
 // WINDOW_STEP: see applyViewerConfig()
@@ -3572,6 +3662,10 @@ async function loadViaFetch(){
     ]);
     flankData = fl; orthoData = orth;
     subfamData = sfd; terminalData = tmd;
+    [outsideData, strandData] = await Promise.all([
+      fetchText(FILE_OUTSIDE).then(t=>JSON.parse(t)).catch(()=>null),
+      fetchText(FILE_STRAND).then(t=>JSON.parse(t)).catch(()=>null),
+    ]);
     if (flankData) console.log(`flanks: ${Object.keys(flankData).length} loci`);
     if (orthoData) console.log(`orthologs loaded`);
     updateAnalysisAvailability();
@@ -4825,6 +4919,7 @@ function bindEndsFlanksUI(){
       ["all","All flagged", d=>true],
       ["con","Contradiction", d=>d.cat==="UNIQUE_SEED_CONTRADICTION"],
       ["cand","Uncatalogued candidates", d=>d.cat==="CANDIDATE_UNCATALOGUED"],
+      ["out","Copies outside the catalogue", d=>String(d.cat||"").startsWith("OUTSIDE_")],
       ["seg","Segment-ambiguous", d=>d.cat==="SEGMENT_RESOLVED_AMBIGUOUS"],
       ["sc","Seed-conflict", d=>d.cat==="SEED_CONFLICT_RESOLVED_AMBIGUOUS"]
     ],
