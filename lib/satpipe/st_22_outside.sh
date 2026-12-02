@@ -27,6 +27,10 @@ st_22_outside() {
         return 0
     fi
     out=$(ctx_d outside)
+    # a rerun starts clean: outputs of an earlier run are named by its copy ids and would be read as this run's
+    # (kept: search/, which resumes finished queries, and the BLAST databases)
+    rm -rf -- "$out"/{q,copies,scan,strand,ortho,trace,junction_reads,readcheck,views}
+    rm -f -- "$out"/*.tsv "$out"/*.bed "$out"/outside.json "$out"/strand.json "$out"/readcheck_ids.txt
     _py_need_file "$tables/families.tsv"; _py_need_file "$tables/genomes.tsv"; _py_need_file "$R/locus_master.tsv"
     subx_dir
     [ -n "$SUBX" ] || stage_die "22_outside: outside.enabled needs subfamily.consensuses (copies are scored against the sub-subfamily consensuses)"
