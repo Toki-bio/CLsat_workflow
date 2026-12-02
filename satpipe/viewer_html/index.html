@@ -3172,7 +3172,7 @@ const JUNCTION_COLOURS = {"read-supported": "#34d399", "possible assembly join":
 function escHtml(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
 function msaLink(rel, title){
   const url = new URL("outside/" + rel, location.href).href;
-  return `<a href="https://toki-bio.github.io/MSA-viewer/?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}" target="_blank" rel="noopener">${escHtml(title)}</a>`;
+  return `<a href="https://toki-bio.github.io/MSA-viewer/?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}" target="_blank" rel="noopener" style="color:#93c5fd;">${escHtml(title)}</a>`;
 }
 function renderOutsidePanel(l){
   const box = document.getElementById("outsideView");
