@@ -48,7 +48,7 @@ Driver `lib/satpipe/st_22_outside.sh`, scripts in `satpipe/stages/08_outside/`, 
 | queries | `outside_queries.sh` | `q/<fam>x2.fa`, `q/shuf<k>_<fam>x2.fa` (helpers in `q/src/`) |
 | a search | `outside_search.sh` per genome (resumes finished queries) | `search/` |
 | b copies | `outside_copies.sh`, `outside_classify.sh` | `copies/clusters_all.tsv`, `copies/control_counts.tsv`, `removed.bed`, `copies.tsv` |
-| c scan | stage-20 `candidate_scan.py`, `candidate_flank5k.py` unchanged (window tracks); `outside_call.py` sets family and sub-subfamily from the whole-copy rescoring (the scan's two-monomer windows give 0 bits to copies shorter than two monomers) | `scan/` (+ `scan/flags.tsv`) |
+| c scan | stage-20 `candidate_scan.py`, `candidate_flank5k.py` with one-monomer windows for copies (`--win-mono 1`, `--cover-end`: a last window reaches the copy end; stage 20 keeps two-monomer windows); `outside_call.py` sets family and sub-subfamily from the whole-copy rescoring (the scan's two-monomer windows give 0 bits to copies shorter than two monomers) | `scan/` (+ `scan/flags.tsv`) |
 | e1 orthology | stage-19 `rebuild_ortho_segmented.py`, unchanged, with the run's `orthology.*` | `ortho/` |
 | e1b positions | `outside_positions.sh` | `positions.tsv` |
 | d strand | `outside_strand.sh` (catalogue loci + near/dispersed copies) | `strand/runs.tsv`, `strand/junctions.tsv` |

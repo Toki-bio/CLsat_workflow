@@ -35,6 +35,9 @@ ap.add_argument('genomes')
 ap.add_argument('families')
 ap.add_argument('out')
 ap.add_argument('--flank', type=int, default=600)
+ap.add_argument('--win-mono', type=int, default=2, help='window length in monomers (default 2; step is always one monomer)')
+ap.add_argument('--cover-end', action='store_true', help='add a last window ending at the locus end when the windows miss it '
+                '(a locus shorter than one window gets one window of its whole length); stage 22 copies')
 a = ap.parse_args()
 
 SS = shutil.which('ssearch36') or sys.exit('ssearch36 not on PATH')
@@ -150,18 +153,19 @@ for cid, sp, scaf, x, y in CAND:
     permax = {}
     for fam in FAMS:
         m = MONO[fam]
-        win, step = 2 * m, m
+        win, step = a.win_mono * m, m
         mx = 0.0
         n = 0
-        pos = 0
-        while pos + win <= len(seq):
+        starts = list(range(0, len(seq) - win + 1, step))
+        if a.cover_end and (not starts or starts[-1] + win < len(seq)):
+            starts.append(max(0, len(seq) - win))
+        for pos in starts:
             sub = seq[pos:pos + win]
             bt = best_bits(sub, fam)
             bits_rows[fam].append((scaf, x + pos, bt,
                                    '%s|%s:%d-%d|CAND' % (sp, scaf, x, y), fam, sp))
             mx = max(mx, bt)
             n += 1
-            pos += step
         permax[fam] = mx
         print('   %-7s windows=%-3d max=%.1f' % (fam, n, mx))
     order = sorted(permax.items(), key=lambda kv: -kv[1])

@@ -68,9 +68,9 @@ st_22_outside() {
     if [ -s "$out/scan_in.tsv" ]; then
         mkdir -p -- "$out/scan"
         sh_run 22_outside "" log_name=scan -- python3 "$SCRIPTS/07_post_catalogue/candidate_scan.py" "$out/scan_in.tsv" \
-            "$tables/genomes.tsv" "$tables/families.tsv" "$out/scan" --flank "$(cfg orthology/flank_bp)"
+            "$tables/genomes.tsv" "$tables/families.tsv" "$out/scan" --flank "$(cfg orthology/flank_bp)" --win-mono 1 --cover-end
         sh_run 22_outside "" log_name=scan_flank -- python3 "$SCRIPTS/07_post_catalogue/candidate_flank5k.py" "$out/scan" \
-            "$tables/genomes.tsv" "$tables/families.tsv" --sat-bits "$(cfg expansion/min_bits)"
+            "$tables/genomes.tsv" "$tables/families.tsv" --sat-bits "$(cfg expansion/min_bits)" --win-mono 1
         # family / sub-subfamily call from the stage's whole-copy rescoring (the scan's two-monomer windows miss short copies)
         sh_run 22_outside "" log_name=scan_call -- python3 "$SCRIPTS/08_outside/outside_call.py" "$out/scan" "$out/copies" \
             "$tables/families.tsv" --confident-delta "$(_p8_confident_delta)"

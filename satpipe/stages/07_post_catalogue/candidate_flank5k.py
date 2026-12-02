@@ -27,6 +27,7 @@ ap.add_argument('genomes')
 ap.add_argument('families')
 ap.add_argument('--view', type=int, default=5000)
 ap.add_argument('--sat-bits', type=float, default=50.0)
+ap.add_argument('--win-mono', type=int, default=2, help='window length in monomers (default 2; step one monomer)')
 a = ap.parse_args()
 
 SS = shutil.which('ssearch36') or sys.exit('ssearch36 not on PATH')
@@ -112,7 +113,7 @@ for cid in sorted(summary, key=lambda c: int(c[1:]) if c[1:].isdigit() else 0):
     seq = faidx(sp, scaf, ra, rb)
     fam = s['call']
     m = MONO[fam]
-    win, step = 2 * m, m
+    win, step = a.win_mono * m, m
     wins = []
     pos = 0
     while pos + win <= len(seq):
