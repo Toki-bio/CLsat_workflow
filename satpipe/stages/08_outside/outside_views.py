@@ -513,7 +513,7 @@ def views_from_aln(O, CP, ALN, CONS, trace_dir):
         if not os.path.exists(fn): continue
         recs = read_fasta(fn)
         m = re.search(r':(\d+)-\d+$', recs[0][0].split('|')[2])
-        show = int(byid[i]['start0']) + 1 - int(m.group(1))       # source flank shown (SHOW unless the contig ends)
+        show = int(byid[i]['start0']) + 1 - int(m.group(1))       # source flank shown (SHOW unless the contig starts closer)
         if show != SHOW: print(f'outside_views: {i} left flank of the trace source is {show} bp', file=sys.stderr)
         TR[i] = mark_copy_columns(recs, int(byid[i]['end']) - int(byid[i]['start0']), show); SHOWN[i] = show
     bounds = ['id\ttarget\tstatus\tcatalog_start\tcatalog_end\tinsertion_start\tinsertion_end\tshift_start\tshift_end\tempty_site_filler_bp\n']
@@ -603,7 +603,7 @@ def self_similarity(t, recs, CONS):
     b = recs[1][1].replace('-', '')
     up = [k for k, y in enumerate(b) if y.isupper()]
     copy = b[up[0]:up[-1] + 1].upper(); L = b[:up[0]].upper(); Rr = b[up[-1] + 1:].upper()
-    c = CONS[t['subfamily']]; m = len(c)
+    c = CONS[cons_name(t, CONS)]; m = len(c)
     s0 = max(0, len(copy) // 2 - m // 2); mono = copy[s0:s0 + m]
     def sc(q): return local_score_gotoh(q, mono) if len(q) >= 20 else 0
     sL, sR, sC = sc(L), sc(Rr), local_score_gotoh(c + c, mono)
@@ -630,7 +630,7 @@ def copy_check(t, recs, bedfile, CONS, SELF):
     low = sum(1 for p in ids if p < 70)
     raw = b.replace('-', ''); u = [k for k, y in enumerate(raw) if y.isupper()]
     fl, fr = raw[:u[0]].upper(), raw[u[-1] + 1:].upper()
-    c2 = CONS[t['subfamily']] * 2
+    c2 = CONS[cons_name(t, CONS)] * 2
     sl = local_score_gotoh(c2, fl) if len(fl) >= 20 else 0; sr = local_score_gotoh(c2, fr) if len(fr) >= 20 else 0
     second = t['second_bits'] not in ('', 'NA') and float(t['second_bits']) >= 0.95 * float(t['bits'])
     flags = []

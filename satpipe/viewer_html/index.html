@@ -3206,7 +3206,7 @@ function renderOutsidePanel(l){
          (cp.nearest_locus && cp.nearest_locus !== "NA" ? `nearest array ${escHtml(cp.nearest_locus)} at ${Number(cp.dist_locus).toLocaleString()} bp` : "no cataloged array on this contig") + `</div>`;
     const th = outsideData.threshold || {};
     if (th.threshold) h += `<div style="color:#94a3b8;">Kept at &ge; ${escHtml(th.threshold)} bits: ${escHtml(th.method || "")}; highest of ${escHtml(th.control_searches || "?")} shuffled-control searches ${escHtml(th.control_max || "?")} bits` +
-      (th.borderline_copies && th.borderline_copies !== "-" && th.borderline_copies.split(",").some(x => x.startsWith(l.id + "(")) ? ` &middot; <b style="color:#fbbf24;">borderline (within ${escHtml(Object.keys(th).find(k => k.startsWith("borderline_within_")).replace(/\D+/g, ""))} bits of the threshold)</b>` : "") + `</div>`;
+      (th.borderline_copies && th.borderline_copies !== "-" && th.borderline_copies.split(",").some(x => x.startsWith(l.id + "(")) ? ` &middot; <b style="color:#fbbf24;">borderline (within ${escHtml((Object.keys(th).find(k => k.startsWith("borderline_within_")) || "borderline_within_?").replace(/^borderline_within_|_bits$/g, ""))} bits of the threshold)</b>` : "") + `</div>`;
     if (pos) h += `<div>Orthologous position ${escHtml(cp.position)} (flank pairs): ${escHtml(pos.members)}` + (pos.view ? ` &middot; ${msaLink(pos.view, cp.position + " members with flanks")}` : "") + `</div>`;
     if (cp.trace){
       h += `<div style="color:#e5e7eb;margin:4px 0 2px;">Same place in the other assemblies (single-copy flank windows)</div><table style="border-collapse:collapse;">`;
