@@ -67,5 +67,29 @@ gawk -F'\t' -v OFS='\t' -v t="$t" -v tm="$TAIL_MONO" -v nb="$NEAR_BP" -v HD="$tm
       d = $22 + 0; m = $20 + 0
       c = ($1 in hd) ? "hapdup_array" : (d >= 0 && d <= tm * m) ? "array_part" : (d >= 0 && d <= nb) ? "near" : "dispersed"
       print $0, c; n[c]++ }
-  END { for (k in n) printf "%s %d\n", k, n[k] > "/dev/stderr" }' "$CL" > "$OUT"
-echo "threshold $t bits; kept copies: $(( $(wc -l < "$OUT") - 1 ))"
+  END { for (k in n) printf "%s %d\n", k, n[k] > "/dev/stderr" }' "$CL" > "$tmp/kept.tsv"
+# stable ids (owner 2026-12-02): the search numbers every cluster, also those below the threshold, so its ids move with
+# the search noise; kept copies are renumbered S<code>00001.. per genome in the assembly's contig order (.fai) and start.
+# <dir of out>/copy_ids.tsv: id cluster code contig start0 end. GENOMES (genomes.tsv) gives the .fai; without it,
+# contigs are ordered by name.
+IDS=$(dirname "$OUT")/copy_ids.tsv
+gawk -F'\t' -v OFS='\t' -v GT="${GENOMES:-}" -v IDS="$IDS" '
+  BEGIN {
+      if (GT != "") while ((getline l < GT) > 0) { split(l, g, "\t"); if (g[1] == "" || g[1] ~ /^#/) continue
+          f = g[2] ".fai"; k = 0; while ((getline x < f) > 0) { split(x, c, "\t"); ord[g[1], c[1]] = ++k } close(f) }
+  }
+  NR == 1 { hdr = $0; next }
+  { n++; row[n] = $0; key[n] = sprintf("%s\t%012d\t%s\t%012d", $3, ((($3, $4) in ord) ? ord[$3, $4] : 0), $4, $5 + 0) }
+  END {
+      for (i = 1; i <= n; i++) idx[i] = key[i] "\t" sprintf("%06d", i)
+      asort(idx)
+      print hdr
+      printf "id\tcluster\tcode\tcontig\tstart0\tend\n" > IDS
+      for (j = 1; j <= n; j++) {
+          i = substr(idx[j], length(idx[j]) - 5) + 0; split(row[i], f, "\t")
+          id = sprintf("S%s%05d", f[3], ++cnt[f[3]])
+          printf "%s\t%s\t%s\t%s\t%s\t%s\n", id, f[1], f[3], f[4], f[5], f[6] > IDS
+          sub(/^[^\t]*/, id, row[i]); print row[i]
+      }
+  }' "$tmp/kept.tsv" > "$OUT"
+echo "threshold $t bits; kept copies: $(( $(wc -l < "$OUT") - 1 )); ids: $IDS"

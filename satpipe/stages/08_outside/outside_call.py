@@ -15,7 +15,8 @@ In <scan_dir>/candidates_summary.json, per copy present in the m8 files:
             one of that family (as candidate_subsubfamily.py; confident = delta >= --confident-delta or no second)
 Family of a sub-subfamily = its name before the first dot (outside_copies.sh rule).
 
-Usage: outside_call.py <scan_dir> <copies_dir> <families.tsv> [--confident-delta 10]
+Usage: outside_call.py <scan_dir> <copies_dir> <families.tsv> [--confident-delta 10] [--ids copy_ids.tsv]
+  --ids  id <TAB> cluster (outside_classify.sh): the m8 files name the search clusters, the summary the copy ids
 """
 import argparse
 import glob
@@ -26,6 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('scan'); ap.add_argument('copies'); ap.add_argument('families')
     ap.add_argument('--confident-delta', type=float, default=10.0)
+    ap.add_argument('--ids', default='')
     a = ap.parse_args()
     fams = []
     with open(a.families, encoding='utf-8') as f:
@@ -33,6 +35,13 @@ def main():
             p = line.rstrip('\n').split('\t')
             if p and p[0] and not p[0].startswith('#'):
                 fams.append(p[0])
+    cl2id = {}
+    if a.ids:
+        with open(a.ids, encoding='utf-8') as f:
+            for line in f:
+                p = line.rstrip('\n').split('\t')
+                if len(p) >= 2 and p[0] != 'id':
+                    cl2id[p[1]] = p[0]
     best = {}                                     # id -> sub-subfamily -> (bits, pid)
     for m8 in sorted(glob.glob(f'{a.copies}/*.real.m8')):
         with open(m8, encoding='utf-8') as f:
@@ -40,7 +49,7 @@ def main():
                 if not line.strip() or line.startswith('#'):
                     continue
                 p = line.rstrip('\n').split('\t')
-                b = float(p[11]); d = best.setdefault(p[0], {})
+                b = float(p[11]); d = best.setdefault(cl2id.get(p[0], p[0]) if cl2id else p[0], {})
                 if p[1] not in d or b > d[p[1]][0]:
                     d[p[1]] = (b, float(p[2]))
     path = f'{a.scan}/candidates_summary.json'

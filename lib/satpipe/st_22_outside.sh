@@ -59,7 +59,7 @@ st_22_outside() {
     # threshold: fixed outside.min_bits when set, else the self-test (outside.control_rarity) -> outside/threshold.tsv
     local minb=""
     case $(cfg_type outside/min_bits 2>/dev/null) in int|float) minb=$(cfg outside/min_bits) ;; esac
-    sh_run 22_outside "" log_name=classify MIN_BITS="$minb" RARITY="$(cfg outside/control_rarity)" BORDER="$(cfg outside/borderline_bits)" \
+    sh_run 22_outside "" log_name=classify GENOMES="$tables/genomes.tsv" MIN_BITS="$minb" RARITY="$(cfg outside/control_rarity)" BORDER="$(cfg outside/borderline_bits)" \
         TAIL_MONO="$(cfg expansion/step_mono)" NEAR_BP="$(cfg outside/near_bp)" -- bash "$SCRIPTS/08_outside/outside_classify.sh" \
         "$out/copies/clusters_all.tsv" "$out/removed.bed" "$out/copies.tsv"
     manifest_set outside_threshold "$("$GAWK" -F'\t' '$1 == "threshold" { print $2 }' "$out/threshold.tsv")"
@@ -77,7 +77,7 @@ st_22_outside() {
             "$tables/genomes.tsv" "$tables/families.tsv" --sat-bits "$(cfg expansion/min_bits)" --win-mono 1
         # family / sub-subfamily call from the stage's whole-copy rescoring (the scan's two-monomer windows miss short copies)
         sh_run 22_outside "" log_name=scan_call -- python3 "$SCRIPTS/08_outside/outside_call.py" "$out/scan" "$out/copies" \
-            "$tables/families.tsv" --confident-delta "$(_p8_confident_delta)"
+            "$tables/families.tsv" --confident-delta "$(_p8_confident_delta)" --ids "$out/copy_ids.tsv"
         # class of each copy, for the viewer flag (OUTSIDE_ARRAY_PART / OUTSIDE_NEAR / OUTSIDE_DISPERSED)
         "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && $NF != "hapdup_array" { print $1, "OUTSIDE_" toupper($NF) }' "$out/copies.tsv" > "$out/scan/flags.tsv"
     fi
@@ -89,7 +89,7 @@ st_22_outside() {
     sh_run 22_outside "" log_name=strand WIN_BITS="$(cfg outside/strand_win_bits)" MIN_RUN="$(cfg outside/junction_min_windows)" \
         THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_strand.sh" "$out/strand_intervals.tsv" \
         "$tables/genomes.tsv" "$out/q" "$tables/families.tsv" "$out/strand"
-    local outs=("$out/copies.tsv" "$out/threshold.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
+    local outs=("$out/copies.tsv" "$out/copy_ids.tsv" "$out/threshold.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
     # e1. flank orthology of the near and dispersed copies (as the one-off; array parts lie on the arrays' own flanks,
     # which stage 19 tests): the unchanged stage-19 script with the run's orthology settings, then the positions
     # (connected components of the copy pairs)

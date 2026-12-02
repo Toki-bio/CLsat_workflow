@@ -146,3 +146,11 @@ Output `outside/threshold.tsv` (fit, threshold, real clusters within `outside.bo
 `outside.json` and shown in the copy panel. Test on the whole-stage clusters (run_gb_v2_s22): 30 searches, mean 54.04,
 sd 2.49, highest 62.4 -> threshold 66.3, 151 kept, borderline 4 (Sarmm00081 67.7, Sunv00074 70.3, Smix00241 70.7,
 Sarmm00041 70.7). Same rule on the one-off controls: highest 59.4 -> 65.4. Fixed 60 on the new controls stops (62.4).
+
+## Stable copy ids (owner 2026-12-02)
+
+The search numbers every cluster, including those below the threshold, so its ids move with the search noise (106 of
+151 renamed between the one-off and the stage run). `outside_classify.sh` now renumbers the kept copies
+`S<code>00001..` per genome in the assembly's contig order (`.fai`) and start; `outside/copy_ids.tsv` = id, search
+cluster, place; `outside_call.py --ids` maps the rescoring hits (named by cluster) to the ids. Orthology of copies runs
+on the near and dispersed copies only, as in the one-off (array parts lie on the arrays' own flanks).
