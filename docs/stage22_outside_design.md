@@ -54,7 +54,7 @@ Driver `lib/satpipe/st_22_outside.sh`, scripts in `satpipe/stages/08_outside/`, 
 | d strand | `outside_strand.sh` (catalogue loci + near/dispersed copies) | `strand/runs.tsv`, `strand/junctions.tsv` |
 | e2 trace | `outside_trace.sh` (`outside.trace`) | `trace/`, BLAST databases in `outside.blast_db_dir` |
 | f reads | `outside_points.py`, `outside_junction_reads.sh`, `outside_readcheck.sh` (only with `outside.reads`) | `points.tsv`, `junction_reads/crossing.tsv`, `readcheck/reads.tsv` |
-| g views | `outside_views.py` (in progress) | `views/` |
+| g views | `outside_views.py` (flank self-similarity computed in place) | `views/` (aln, flanks, orth, traced, stacked, boundaries, copy_checks.tsv, flank_self_similarity.tsv) |
 | h json | `outside_json.py` | `outside.json`, `strand.json` |
 
 Viewer: `satpipe viewer` merges `outside/scan/candidates_summary.json` into the candidate rows (phase `mergeout`, flag

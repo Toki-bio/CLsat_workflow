@@ -155,6 +155,21 @@ st_22_outside() {
         fi
     fi
     say "  strand junctions: $(wc -l < "$out/strand/junctions.tsv") in $(cut -f1 "$out/strand/junctions.tsv" | sort -u | wc -l) intervals"
+    # g. alignment views (copy vs tiled consensus, stacked monomers, across assemblies, positions; BED marks, checks)
+    if [ "$n" -gt 0 ] && [ -f "$out/trace/status.tsv" ] && [ -f "$out/positions.tsv" ]; then
+        local vcons=$RUN/anchored/subfamilies.anchored.fa
+        if [ ! -f "$vcons" ]; then
+            case $(cfg_type subfamily/consensuses 2>/dev/null) in path|str) vcons=$(cfg subfamily/consensuses) ;; esac
+        fi
+        if [ -f "$vcons" ]; then
+            sh_run 22_outside "" log_name=views -- python3 "$SCRIPTS/08_outside/outside_views.py" --copies "$out/copies.tsv" \
+                --positions "$out/positions.tsv" --trace "$out/trace" --genomes "$tables/genomes.tsv" --subx "$vcons" \
+                --families "$tables/families.tsv" --out "$out/views" --flank-class "$out/ortho/flank_class.tsv"
+            outs+=("$out/views/views.tsv" "$out/views/copy_checks.tsv")
+        else
+            say "  no sub-subfamily consensus FASTA (anchored/subfamilies.anchored.fa or subfamily.consensuses as a file): no views"
+        fi
+    fi
     # h. viewer products (copied by `satpipe viewer` to <viewer>/outside/)
     sh_run 22_outside "" log_name=json -- python3 "$SCRIPTS/08_outside/outside_json.py" "$out" --min-cross "$(cfg outside/junction_min_reads)"
     outs+=("$out/outside.json" "$out/strand.json")
