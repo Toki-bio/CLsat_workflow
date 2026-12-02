@@ -136,3 +136,13 @@ from the run's family consensuses (AAAGAAG frame); one control cluster reached 6
 rotation) reached 59.4. Real copies: none between 58.8 and 67.7 bits; 151 at >= 60 and the same 151 at >= 65 (same
 intervals as the one-off apart from two ends moved by sear noise: JAWDKN010000111.1 end 1047542 vs 1047521,
 JAWDKO010000013.1 start 92523 vs 92550). Owner's decision: `outside.min_bits` = 65.
+
+## Self-test threshold (owner 2026-12-02, replaces the fixed 65)
+
+`outside_classify.sh`: each control search (genome x shuffled replicate) gives its best rescored cluster; a Gumbel
+distribution fitted by moments to these maxima gives the score one search exceeds once in `outside.control_rarity`
+(1000) searches; never below the highest control seen (+0.1). `outside.min_bits` set = fixed threshold instead.
+Output `outside/threshold.tsv` (fit, threshold, real clusters within `outside.borderline_bits` = 5 bits), copied into
+`outside.json` and shown in the copy panel. Test on the whole-stage clusters (run_gb_v2_s22): 30 searches, mean 54.04,
+sd 2.49, highest 62.4 -> threshold 66.3, 151 kept, borderline 4 (Sarmm00081 67.7, Sunv00074 70.3, Smix00241 70.7,
+Sarmm00041 70.7). Same rule on the one-off controls: highest 59.4 -> 65.4. Fixed 60 on the new controls stops (62.4).

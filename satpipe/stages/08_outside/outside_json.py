@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 22 outside, step h: the viewer products outside.json and strand.json from the stage tables.
 
-outside.json  {"copies": {id: {...}}, "positions": {P..: {...}}}
+outside.json  {"copies": {id: {...}}, "positions": {P..: {...}}, "threshold": {key: value of threshold.tsv}}
   per copy: code contig start (0-based) end class family subfamily bits n_mono strand nearest_locus dist_locus position,
   trace {target: {status gap clsat_bp hitL hitR}} (outside_trace.sh status.tsv), reads {animal: [{read allele_bp clsat_bp
   assembly}]} (outside_readcheck.sh reads.tsv), checks (views/copy_checks.tsv row, when present), views {name: path}
@@ -74,7 +74,8 @@ def main():
             e['views'] = v
         out[i] = e
     with open(f'{D}/outside.json', 'w', encoding='utf-8', newline='\n') as f:
-        json.dump({'copies': out, 'positions': positions}, f, indent=1, sort_keys=False)
+        th = {r['key']: r['value'] for r in rows(f'{D}/threshold.tsv')}
+        json.dump({'copies': out, 'positions': positions, 'threshold': th}, f, indent=1, sort_keys=False)
         f.write('\n')
     # strand
     checked = {r['code'] for r in rows(f'{D}/reads.tsv', False, ['code', 'file'])}

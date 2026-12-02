@@ -56,9 +56,13 @@ st_22_outside() {
             ($1 in rm) { print $2, $3, $4, $1, $5 }' "$R/hapdup.tsv" "$R/locus_master.prehapdup.tsv" \
             | LC_ALL=C sort -k1,1 -k2,2n > "$out/removed.bed"
     fi
-    sh_run 22_outside "" log_name=classify MIN_BITS="$(cfg outside/min_bits)" TAIL_MONO="$(cfg expansion/step_mono)" \
-        NEAR_BP="$(cfg outside/near_bp)" -- bash "$SCRIPTS/08_outside/outside_classify.sh" \
+    # threshold: fixed outside.min_bits when set, else the self-test (outside.control_rarity) -> outside/threshold.tsv
+    local minb=""
+    case $(cfg_type outside/min_bits 2>/dev/null) in int|float) minb=$(cfg outside/min_bits) ;; esac
+    sh_run 22_outside "" log_name=classify MIN_BITS="$minb" RARITY="$(cfg outside/control_rarity)" BORDER="$(cfg outside/borderline_bits)" \
+        TAIL_MONO="$(cfg expansion/step_mono)" NEAR_BP="$(cfg outside/near_bp)" -- bash "$SCRIPTS/08_outside/outside_classify.sh" \
         "$out/copies/clusters_all.tsv" "$out/removed.bed" "$out/copies.tsv"
+    manifest_set outside_threshold "$("$GAWK" -F'\t' '$1 == "threshold" { print $2 }' "$out/threshold.tsv")"
     n=$(( $(wc -l < "$out/copies.tsv") - 1 ))
     manifest_set outside_copies "$n"
     say "  copies outside the catalogue above the control threshold: $n"
@@ -85,7 +89,7 @@ st_22_outside() {
     sh_run 22_outside "" log_name=strand WIN_BITS="$(cfg outside/strand_win_bits)" MIN_RUN="$(cfg outside/junction_min_windows)" \
         THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_strand.sh" "$out/strand_intervals.tsv" \
         "$tables/genomes.tsv" "$out/q" "$tables/families.tsv" "$out/strand"
-    local outs=("$out/copies.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
+    local outs=("$out/copies.tsv" "$out/threshold.tsv" "$out/copies/clusters_all.tsv" "$out/copies/control_counts.tsv" "$out/strand/runs.tsv" "$out/strand/junctions.tsv")
     # e1. flank orthology of every kept copy: the unchanged stage-19 script with the run's orthology settings, then the
     # positions (connected components of the copy pairs)
     if [ "$n" -gt 0 ]; then
