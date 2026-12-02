@@ -154,3 +154,13 @@ The search numbers every cluster, including those below the threshold, so its id
 `S<code>00001..` per genome in the assembly's contig order (`.fai`) and start; `outside/copy_ids.tsv` = id, search
 cluster, place; `outside_call.py --ids` maps the rescoring hits (named by cluster) to the ids. Orthology of copies runs
 on the near and dispersed copies only, as in the one-off (array parts lie on the arrays' own flanks).
+
+## Whole-stage run with self-test, orthology fix and stable ids (Monsoon job 34571010, repo 7c4c386)
+
+`stage22_test/run_gb_v2_s22` (hard-linked copy of run_gb_v2; original md5-guarded, untouched): threshold 66.3 bits
+(self-test; 30 control searches, highest 62.4), 151 copies, every one overlapping a one-off copy with the same class
+(48 array_part / 73 near / 29 dispersed / 1 hapdup_array); borderline Smix00020 70.7, Sunv00003 70.3, Sarmm00008 70.7,
+Sarmm00028 67.7. Strand: 103 junctions in 57 intervals. Positions: 10 = the one-off's 11 minus Sarmm00054-Smix00233
+(old ids), whose flanks the current stage-19 single-copy rule (e45eeb2) classes masked. Cross-assembly views 57 = the
+one-off's 59 minus Sarmm00044 and Smix00136 (now array_part, not traced). `outside/old_to_new_ids.tsv` (151 rows, one
+to one; copy in the review tables as `old_to_new_ids_stage22.tsv`).
