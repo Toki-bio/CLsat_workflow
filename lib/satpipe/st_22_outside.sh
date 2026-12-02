@@ -71,11 +71,9 @@ st_22_outside() {
             "$tables/genomes.tsv" "$tables/families.tsv" "$out/scan" --flank "$(cfg orthology/flank_bp)"
         sh_run 22_outside "" log_name=scan_flank -- python3 "$SCRIPTS/07_post_catalogue/candidate_flank5k.py" "$out/scan" \
             "$tables/genomes.tsv" "$tables/families.tsv" --sat-bits "$(cfg expansion/min_bits)"
-        if [ -n "$(cfg_keys subfamily/members 2>/dev/null)" ]; then
-            sh_run 22_outside "" log_name=scan_subfamily -- python3 "$SCRIPTS/07_post_catalogue/candidate_subsubfamily.py" "$out/scan" \
-                "$tables/genomes.tsv" "$tables/families.tsv" "$SUBX" "$tables/members.tsv" --already-doubled \
-                --confident-delta "$(_p8_confident_delta)"
-        fi
+        # family / sub-subfamily call from the stage's whole-copy rescoring (the scan's two-monomer windows miss short copies)
+        sh_run 22_outside "" log_name=scan_call -- python3 "$SCRIPTS/08_outside/outside_call.py" "$out/scan" "$out/copies" \
+            "$tables/families.tsv" --confident-delta "$(_p8_confident_delta)"
         # class of each copy, for the viewer flag (OUTSIDE_ARRAY_PART / OUTSIDE_NEAR / OUTSIDE_DISPERSED)
         "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && $NF != "hapdup_array" { print $1, "OUTSIDE_" toupper($NF) }' "$out/copies.tsv" > "$out/scan/flags.tsv"
     fi

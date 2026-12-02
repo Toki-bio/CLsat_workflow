@@ -72,6 +72,7 @@ function build_lists(LO, LF, LU,   FLAGGED, key, mask, tab, q, i, hl, j, h, t, l
                      PLN, npl, pf) {
     split("UNIQUE_SEED_CONTRADICTION SEED_CONFLICT_RESOLVED_AMBIGUOUS SEGMENT_RESOLVED_AMBIGUOUS NO_SEED_RESOLVED NO_SEED_AMBIGUOUS CANDIDATE_UNCATALOGUED", fln, " ")
     for (i in fln) FLAGGED[fln[i]] = 1
+    FLAGGED["OUTSIDE_ARRAY_PART"] = 1; FLAGGED["OUTSIDE_NEAR"] = 1; FLAGGED["OUTSIDE_DISPERSED"] = 1   # stage 22 copies
     # LF / RF hit tables at the threshold
     for (side = 1; side <= 2; side++) {
         key = (side == 1) ? "LF" : "RF"
@@ -107,7 +108,7 @@ function build_lists(LO, LF, LU,   FLAGGED, key, mask, tab, q, i, hl, j, h, t, l
         if (A_FLAG[lid] in FLAGGED) {
             nfg++; FG_ID[nfg] = lid; FG_SP[nfg] = sp; FG_FAM[nfg] = fam
         }
-        if (substr(lid, 1, 1) == "C") continue
+        if (substr(lid, 1, 1) == "C" || A_FLAG[lid] ~ /^OUTSIDE_/) continue   # candidates and stage-22 copies: not catalogue rows
         fl = vj_get("F", lid); if (!vj_truthy(fl)) fl = ""
         lfcid = ""; rfcid = ""
         if (fl != "") {
@@ -175,9 +176,9 @@ function build_lists(LO, LF, LU,   FLAGGED, key, mask, tab, q, i, hl, j, h, t, l
             }
         }
     }
-    # flagged: uncatalogued candidates first, then catalogue loci, each in catalogue order (stable sort)
-    for (k = 0; k <= 1; k++) for (i = 1; i <= nfg; i++) {
-        if ((substr(FG_ID[i], 1, 1) == "C") != (k == 0)) continue
+    # flagged: uncatalogued candidates first, then catalogue loci, then stage-22 copies, each in catalogue order (stable sort)
+    for (k = 0; k <= 2; k++) for (i = 1; i <= nfg; i++) {
+        if ((A_FLAG[FG_ID[i]] ~ /^OUTSIDE_/ ? 2 : substr(FG_ID[i], 1, 1) == "C" ? 0 : 1) != k) continue
         lid = FG_ID[i]; r = jt_set(LF, JN[LF], "map", "")
         jt_set(r, "id", "str", lid); jt_set(r, "sp", "str", FG_SP[i]); jt_set(r, "cat", "str", A_FLAG[lid])
         jt_set(r, "f1", "str", FG_FAM[i]); jt_set(r, "s1", "str", A_BITS[lid]); jt_set(r, "f2", "str", A_OTHER[lid])
