@@ -13,17 +13,17 @@ set -euo pipefail
 [[ $# -eq 2 ]] || { echo "Usage: $0 <families.tsv> <out_dir>" >&2; exit 1; }
 FAM=$1; OUT=$2; SHUFFLES=${SHUFFLES:-5}; SEED=${SEED:-20261111}
 HERE=$(cd "$(dirname "$0")" && pwd -P)
-mkdir -p "$OUT"
-: > "$OUT/families.fa"
+mkdir -p "$OUT/src"                          # src/: families.fa, shuffled.fa (inputs of the shuffle, not queries)
+: > "$OUT/src/families.fa"
 while IFS=$'\t' read -r fam mono fa; do
     [[ -n "$fam" && "${fam:0:1}" != "#" ]] || continue
     gawk -v F="$fam" '!/^>/ { s = s $0 } END { gsub(/[^ACGTacgt]/, "", s); s = toupper(s); printf ">%s_x2\n%s%s\n", F, s, s }' \
         "$fa" > "$OUT/${fam}x2.fa"
-    gawk -v F="$fam" '!/^>/ { s = s $0 } END { printf ">%s\n%s\n", F, s }' "$fa" >> "$OUT/families.fa"
+    gawk -v F="$fam" '!/^>/ { s = s $0 } END { printf ">%s\n%s\n", F, s }' "$fa" >> "$OUT/src/families.fa"
 done < "$FAM"
 if [[ "$SHUFFLES" -gt 0 ]]; then
-    python3 "$HERE/dinuc_shuffle.py" "$OUT/families.fa" "$SHUFFLES" "$SEED" > "$OUT/shuffled.fa"
+    python3 "$HERE/dinuc_shuffle.py" "$OUT/src/families.fa" "$SHUFFLES" "$SEED" > "$OUT/src/shuffled.fa"
     gawk -v D="$OUT" '/^>/ { n = substr($1, 2); next }
-        { s = toupper($0); gsub(/[^ACGT]/, "", s); f = D "/" n "x2.fa"; printf ">%s_x2\n%s%s\n", n, s, s > f; close(f) }' "$OUT/shuffled.fa"
+        { s = toupper($0); gsub(/[^ACGT]/, "", s); f = D "/" n "x2.fa"; printf ">%s_x2\n%s%s\n", n, s, s > f; close(f) }' "$OUT/src/shuffled.fa"
 fi
 ls "$OUT"/*x2.fa | wc -l

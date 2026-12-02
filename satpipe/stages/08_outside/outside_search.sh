@@ -35,7 +35,7 @@ cp loci.bed "$OUT/$CODE.loci.bed"; cut -f1,2 "$SRC.fai" > "$OUT/$CODE.genome"
 bedtools maskfasta -fi "$SRC" -bed loci.bed -fo "$CODE.fa"
 samtools faidx "$CODE.fa"
 echo "$CODE masked loci: $(wc -l < loci.bed)  bp: $(gawk '{ s += $3 - $2 } END { print s + 0 }' loci.bed)"
-for qf in "$Q"/*.fa; do
+for qf in "$Q"/*x2.fa; do                                   # queries only (outside_queries.sh: <name>x2.fa)
     q=$(basename "$qf" .fa)
     [[ -f "$OUT/$CODE.$q.bed" ]] && { echo "$CODE $q done before"; continue; }
     cp "$qf" "$q.fa"
