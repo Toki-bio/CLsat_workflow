@@ -19,7 +19,7 @@ while IFS=$'\t' read -r fam mono fa || [[ -n "${fam:-}" ]]; do   # also a last l
     [[ -n "$fam" && "${fam:0:1}" != "#" ]] || continue
     gawk -v F="$fam" '!/^>/ { s = s $0 } END { gsub(/[^ACGTacgt]/, "", s); s = toupper(s); printf ">%s_x2\n%s%s\n", F, s, s }' \
         "$fa" > "$OUT/${fam}x2.fa"
-    gawk -v F="$fam" '!/^>/ { s = s $0 } END { printf ">%s\n%s\n", F, s }' "$fa" >> "$OUT/src/families.fa"
+    gawk -v F="$fam" '!/^>/ { s = s $0 } END { gsub(/[^ACGTacgt]/, "", s); printf ">%s\n%s\n", F, toupper(s) }' "$fa" >> "$OUT/src/families.fa"   # shuffled = the cleaned query
 done < "$FAM"
 if [[ "$SHUFFLES" -gt 0 ]]; then
     python3 "$HERE/dinuc_shuffle.py" "$OUT/src/families.fa" "$SHUFFLES" "$SEED" > "$OUT/src/shuffled.fa"
