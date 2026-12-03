@@ -15,7 +15,7 @@ FAM=$1; OUT=$2; SHUFFLES=${SHUFFLES:-5}; SEED=${SEED:-20261111}
 HERE=$(cd "$(dirname "$0")" && pwd -P)
 mkdir -p "$OUT/src"                          # src/: families.fa, shuffled.fa (inputs of the shuffle, not queries)
 : > "$OUT/src/families.fa"
-while IFS=$'\t' read -r fam mono fa; do
+while IFS=$'\t' read -r fam mono fa || [[ -n "${fam:-}" ]]; do   # also a last line without a newline
     [[ -n "$fam" && "${fam:0:1}" != "#" ]] || continue
     gawk -v F="$fam" '!/^>/ { s = s $0 } END { gsub(/[^ACGTacgt]/, "", s); s = toupper(s); printf ">%s_x2\n%s%s\n", F, s, s }' \
         "$fa" > "$OUT/${fam}x2.fa"
@@ -26,4 +26,6 @@ if [[ "$SHUFFLES" -gt 0 ]]; then
     gawk -v D="$OUT" '/^>/ { n = substr($1, 2); next }
         { s = toupper($0); gsub(/[^ACGT]/, "", s); f = D "/" n "x2.fa"; printf ">%s_x2\n%s%s\n", n, s, s > f; close(f) }' "$OUT/src/shuffled.fa"
 fi
-ls "$OUT"/*x2.fa | wc -l
+n=$(find "$OUT" -maxdepth 1 -name '*x2.fa' | wc -l)
+[[ $n -gt 0 ]] || { echo "no family rows in $FAM" >&2; exit 1; }
+echo "$n"

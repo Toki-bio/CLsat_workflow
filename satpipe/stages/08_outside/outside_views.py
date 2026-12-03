@@ -535,7 +535,7 @@ def views_from_aln(O, CP, ALN, CONS, trace_dir):
         out, fl = add_consensus(TR[i], ALN[i])
         if out is None:
             print(f'outside_views: {i} trace source differs from aln/{i}.fa; no cross-assembly view', file=sys.stderr)
-            del TR[i]; continue
+            del TR[i]; INS.pop(i, None); continue    # its insertion was measured on the trace source, not on aln/<id>.fa
         TR[i] = out
         if fl: FLIP.append(i)
     wtext(os.path.join(O, 'traced', 'flipped.txt'), ''.join(x + '\n' for x in FLIP))

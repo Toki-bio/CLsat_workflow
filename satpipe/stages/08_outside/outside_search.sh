@@ -31,7 +31,7 @@ W=${WORK:-$OUT/work}/$CODE; mkdir -p "$W"; cd "$W" || exit 1
 # a stopped earlier run leaves sear's intermediates here; sear would pick them up (stale .fai of split parts)
 rm -f ./*.2k.bnk ./*.2k.part_* ./*_temp_clean.* ./*.stripped.genome ./"${CODE:0:3}"-*.bed ./"${CODE:0:3}"-*.bnk
 if [[ -n "$CONTIGS" ]]; then samtools faidx "$G" $CONTIGS > src.fa; SRC=src.fa; else SRC=$G; fi
-[[ -s "$SRC.fai" ]] || samtools faidx "$SRC"
+if [[ -n "$CONTIGS" || ! -s "$SRC.fai" ]]; then samtools faidx "$SRC"; fi   # src.fa is rebuilt above: index it again
 gawk -F'\t' -v OFS='\t' -v c="$CODE" 'FNR==NR { ok[$1] = 1; next } $5 == c && ($2 in ok) { print $2, $3, $4, $1 }' \
     "$SRC.fai" "$LOCI" | sort -k1,1 -k2,2n > loci.bed
 cp loci.bed "$OUT/$CODE.loci.bed"; cut -f1,2 "$SRC.fai" > "$OUT/$CODE.genome"

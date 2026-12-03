@@ -42,6 +42,7 @@ for an in "${ANS[@]}"; do : > "$OUT/ref.$an.fa"; : > "$OUT/off.$an.tsv"; done
 while IFS=$'\t' read -r name a c p kind; do
     an=${AN[$a]:-}; [[ -n "$an" ]] || continue
     L=$(gawk -v c="$c" '$1 == c { print $2 }' "${GF[$a]}.fai")
+    [[ -n "$L" ]] || { echo "point $name: contig $c not in the $a genome" >&2; exit 1; }
     s=$((p - FLANK)); [ $s -lt 1 ] && s=1; e=$((p + FLANK)); [ $e -gt "$L" ] && e=$L
     id="${name}|${a}|${kind}"
     { echo ">$id"; samtools faidx "${GF[$a]}" "$c:$s-$e" | gawk 'NR > 1'; } >> "$OUT/ref.$an.fa"

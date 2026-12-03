@@ -295,7 +295,7 @@
         <option value="CANDIDATE_UNCATALOGUED" title="CLsat-matching locus absent from the published catalogue; shown for inspection only, not a catalogue member.">CANDIDATE_UNCATALOGUED</option>
         <option value="OUTSIDE_ARRAY_PART" title="Copy found outside the catalogue (stage 22) within one expansion window of a cataloged array: the array continues past its catalogue end. Not a catalogue member.">OUTSIDE_ARRAY_PART</option>
         <option value="OUTSIDE_NEAR" title="Copy found outside the catalogue (stage 22) within 20 kb of a cataloged array. Not a catalogue member.">OUTSIDE_NEAR</option>
-        <option value="OUTSIDE_DISPERSED" title="Copy found outside the catalogue (stage 22), farther than 20 kb from any cataloged array. Not a catalogue member.">OUTSIDE_DISPERSED</option>
+        <option value="OUTSIDE_DISPERSED" title="Copy found outside the catalogue (stage 22), farther than 20 kb from any cataloged array, or on a contig with none. Not a catalogue member.">OUTSIDE_DISPERSED</option>
       </select>
     </div>
     <div class="row" title="Filter loci by assigned CLsat family or sub-subfamily. Hold Ctrl (Cmd on Mac) to select several.">
@@ -2313,7 +2313,7 @@ const BASE_URL = getBaseUrl();
 let loci = [];            // {id, sp, scf, start, end, name}
 let assignments = {};     // id -> {seed, seedBits, best, bestBits, delta, flag}
   let flankData = null;     // locus -> {LF,RF,subtype,n_monomers,...}
-  let outsideData = null;   // stage 22: {copies: {id: {...}}, positions: {...}}
+  let outsideData = null;   // stage 22: {copies: {id: {...}}, positions: {...}, threshold: {...}}
   let strandData = null;    // stage 22: {interval id: {code, runs, junctions: [...]}}
   let orthoData = null;     // {LF:{thr:{locus:[...]}}, RF:{...}}
   let subfamData = null;    // locus -> {major,subfamily,pid,bits,second,delta,confident}
