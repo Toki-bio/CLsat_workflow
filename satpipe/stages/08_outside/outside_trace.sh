@@ -84,7 +84,7 @@ while IFS=$'\t' read -r id a c s e fam sub; do
             { echo ">gap"; seqof $t "$cL" $a1 $a2; echo; } > "$OUT/reg/$id.$t.gap.fa"
             clsat=$(ssearch36 -n -z 3 -E 1000 -m 8C -T 4 "$Q/${fam}x2.fa" "$OUT/reg/$id.$t.gap.fa" 2>/dev/null | \
                     awk '!/^#/ && $12>=60 {s=($9<$10)?$9:$10; e=($9<$10)?$10:$9; print s"\t"e}' | sort -k1,1n | \
-                    awk '{ if($1>ce){ tot+=ce-cs; cs=$1; ce=$2 } else if($2>ce) ce=$2 } END{ tot+=ce-cs; print tot+0 }')
+                    awk '{ if(n && $1<=ce){ if($2>ce) ce=$2 } else { if(n) tot+=ce-cs+1; cs=$1; ce=$2; n=1 } } END{ if(n) tot+=ce-cs+1; print tot+0 }')
           fi
           if [ "$clsat" -gt 0 ]; then status=present; elif [ $gap -le 50 ]; then status=empty; else status=other_sequence; fi
           # region for the alignment: SHOW bp of each flank + the gap, in the source orientation

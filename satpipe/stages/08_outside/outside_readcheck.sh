@@ -107,7 +107,7 @@ for spec in "${SPECS[@]}"; do
         samtools faidx "$R" "$r:$a1-$a2" > "$OUT/tmp.$animal.fa"
         cl=$(ssearch36 -n -z 3 -E 1000 -m 8C -T 4 "$Q/${fam}x2.fa" "$OUT/tmp.$animal.fa" 2>/dev/null | \
              awk '!/^#/ && $12>=60 {s=($9<$10)?$9:$10; e=($9<$10)?$10:$9; print s"\t"e}' | sort -k1,1n | \
-             awk '{ if($1>ce){ tot+=ce-cs; cs=$1; ce=$2 } else if($2>ce) ce=$2 } END{ tot+=ce-cs; print tot+0 }')
+             awk '{ if(n && $1<=ce){ if($2>ce) ce=$2 } else { if(n) tot+=ce-cs+1; cs=$1; ce=$2; n=1 } } END{ if(n) tot+=ce-cs+1; print tot+0 }')
       fi
       # assignment: read segment (windows + allele) against every place region of this copy (aln/<id>.in.fa)
       lo=$(( a1-500 < 1 ? 1 : a1-500 )); hi=$(( a2+500 ))

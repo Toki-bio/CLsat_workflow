@@ -75,8 +75,8 @@ printf 'point\tasm\tkind\tcrossing_reads\treads_touching\n' > "$OUT/crossing.tsv
 for an in "${ANS[@]}"; do
     [ -s "$OUT/off.$an.tsv" ] || continue
     gawk -F'\t' -v S="$SPAN" -v M="$MIN_ID" 'FNR == NR { off[$1] = $2; next }
-      { o = off[$6]; if (o == "") next; touch[$6]++
-        if ($8 <= o - S && $9 >= o + S && $10 / $11 >= M) cross[$6]++ }
+      { o = off[$6]; if (o == "") next; if (!(($6, $1) in t1)) { t1[$6, $1] = 1; touch[$6]++ }   # reads, not PAF lines
+        if ($8 <= o - S && $9 >= o + S && $10 / $11 >= M && !(($6, $1) in c1)) { c1[$6, $1] = 1; cross[$6]++ } }
       END { for (k in off) { split(k, x, "|"); printf "%s\t%s\t%s\t%d\t%d\n", x[1], x[2], x[3], cross[k], touch[k] } }' \
         "$OUT/off.$an.tsv" "$OUT/map.$an.paf" >> "$OUT/crossing.tsv"
 done
