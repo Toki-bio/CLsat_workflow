@@ -28,7 +28,7 @@ mkdir -p "$NEW/outside"; cp -a "$SRC/outside/search" "$NEW/outside/search"; cp -
 echo "keys carried over: $(ls "$NEW"/outside/search/*.key | wc -l)"
 CFG=$REPO/configs/gbv2_s22n.yaml
 gawk -v N="$NEW" '/^run_name:/ { print "run_name: darevskia_gb_v2_s22n"; next } /^out_dir:/ { print "out_dir: " N; next } { print }' \
-    "$REPO/configs/gbv2_s22.yaml" > "$CFG"
+    "$T/repo_7c4c386/configs/gbv2_s22.yaml" > "$CFG"   # the final run's config (not in the repo)
 cd "$REPO" || exit 1
 satpipe check "$CFG" | tail -2
 satpipe run "$CFG" --only 22_outside --force
