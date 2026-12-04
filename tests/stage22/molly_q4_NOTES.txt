@@ -1,0 +1,8 @@
+molly stage22 q4 notes (2026-12-04)
+GOAL Q1: what are the 2129 outside copies with no TRF call (trf_period NA). Q2: are MG18 copies <75% pid another 41-bp satellite or diverged MG18.
+DATA: run_loci_s22/outside/copies.tsv, views/aln/<id>.fa (core uppercase, flanks lowercase, 300 bp), genomes.tsv, s22/molly_family_consensuses.fa.
+Raw look: no-TRF copies are mostly n_mono 1.5-2.5, len 150-500 -> short diverged tandems that TRF misses are likely, not single monomers.
+METHOD Q1: structural rules from copies.tsv (n_mono, n_hits, class, neighbour copy within 2 kb), flank test = blastn of 200-bp flanks to own genome, hits outside +-300 bp, vs controls (random 200-mers; TRF-tandem copies).
+ WRONG IF: flank hit-count distribution of noTRF copies equals random-genome control -> no repeat context claim.
+METHOD Q2: monomers = copy bases aligned to consensus 41-bp blocks (frame only from MG18 alignment); per pid group and subunit: consensus, identity to MG18 sub-unit vs mutual identity, ssearch of group consensus to all families.
+ WRONG IF: high-id control (>=90) does not give consensus ~= MG18 subunit; low-id: if monomers are mutually more similar than to MG18 and consensus <85% to subunit -> separate satellite; star-like around MG18 -> diverged MG18.
