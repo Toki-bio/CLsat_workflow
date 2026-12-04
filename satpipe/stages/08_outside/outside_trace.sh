@@ -13,7 +13,8 @@
 #   db_dir       BLAST databases <code>.* (made here when absent; kept for reruns)
 # Output: <out_dir>/status.tsv (id code subfamily len target hitL hitR status gap clsat_bp), regions.tsv,
 #         flanks_used.tsv, aln/<id>.aln.fa (source copy +- SHOW bp and every place found; mafft --localpair)
-# Environment: THREADS [24], WIN [400], SHOW [300]
+# Environment: THREADS [24], WIN [400], SHOW [300], JOBS [1], MAFFT_THREADS [1] (mafft with more than one thread gave different
+#   alignments for the same input from run to run, 2026-12-04 test t18b; one thread is reproducible)
 # Tools: blastn, makeblastdb, ssearch36, samtools, mafft, gawk.
 # =============================================================================
 set -euo pipefail
@@ -30,8 +31,10 @@ for a in $ASMS; do [ -s "$DB/$a.nsq" ] || [ -s "$DB/$a.00.nsq" ] || makeblastdb 
 rc() { rev | tr ACGTacgtNn TGCAtgcaNn; }
 seqof() { samtools faidx "${GF[$1]}" "$2:$3-$4" | grep -v '>' | tr -d '\n'; }
 
-: > "$OUT/status.tsv"; : > "$OUT/regions.tsv"; : > "$OUT/flanks_used.tsv"
-while IFS=$'\t' read -r id a c s e fam sub; do
+# one copy: the per-copy rows go to <out_dir>/part/<id>.{flanks,status,regions}; joined in input order at the end
+trace_one() {
+  IFS=$'\t' read -r id a c s e fam sub <<< "$1"
+  P=$OUT/part/$id; : > "$P.flanks"; : > "$P.status"; : > "$P.regions"
   L=$(awk -v c="$c" '$1==c{print $2}' "${GF[$a]}.fai")
   # candidate flank windows: WIN bp at distance d = 0, 200, ... , 4600 from the copy on each side
   : > "$OUT/fl/$id.cand.fa"
@@ -50,7 +53,7 @@ while IFS=$'\t' read -r id a c s e fam sub; do
   [ -n "$dL" ] && { okL=1; echo ">${id}_L"; seqof $a "$c" $((s-dL-WIN)) $((s-1-dL)); echo; } >> "$OUT/fl/$id.fa"
   [ -n "$dR" ] && { okR=1; echo ">${id}_R"; seqof $a "$c" $((e+1+dR)) $((e+dR+WIN)); echo; } >> "$OUT/fl/$id.fa"
   dL=${dL:-0}; dR=${dR:-0}; qL=$WIN
-  printf '%s\tL_window_distance=%s\tR_window_distance=%s\tL_unique=%s\tR_unique=%s\n' "$id" "$dL" "$dR" "$okL" "$okR" >> "$OUT/flanks_used.tsv"
+  printf '%s\tL_window_distance=%s\tR_window_distance=%s\tL_unique=%s\tR_unique=%s\n' "$id" "$dL" "$dR" "$okL" "$okR" >> "$P.flanks"
   for t in $ASMS; do
     [ "$t" = "$a" ] && continue
     # per flank: best hit by bits; accept if it contains the inner end (within 50 bp) and second best < 0.9 x best
@@ -105,15 +108,15 @@ while IFS=$'\t' read -r id a c s e fam sub; do
       # the projected place may lie wholly before the contig start (molly h1tg000045l: end -488): no alignment row
       if [ $r2 -ge $r1 ]; then reg="$cX:$r1-$r2:$sX:one_flank"; fi
     else status=not_found; fi
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$a" "$sub" "$((e-s+1))" "$t" "$hL" "$hR" "$status" "$gap" "$clsat" >> "$OUT/status.tsv"
-    [ -n "$reg" ] && printf '%s\t%s\t%s\n' "$id" "$t" "$reg" >> "$OUT/regions.tsv"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$a" "$sub" "$((e-s+1))" "$t" "$hL" "$hR" "$status" "$gap" "$clsat" >> "$P.status"
+    [ -n "$reg" ] && printf '%s\t%s\t%s\n' "$id" "$t" "$reg" >> "$P.regions"
   done
   # alignment: source copy with SHOW bp flanks, then every target place found by both flanks
   s1=$((s-SHOW)); [ $s1 -lt 1 ] && s1=1; e1=$((e+SHOW)); [ $e1 -gt $L ] && e1=$L
   { echo ">${id}|${a}|${c}:$s1-$e1|${sub}|source"; seqof $a "$c" $s1 $e1; echo
-    awk -v id=$id '$1==id' "$OUT/regions.tsv" 2>/dev/null | while IFS=$'\t' read -r _ t r; do
+    awk -v id=$id '$1==id' "$P.regions" 2>/dev/null | while IFS=$'\t' read -r _ t r; do
       IFS=: read -r rc_ rr st kind <<< "$r"; r1=${rr%-*}; r2=${rr#*-}
-      stt=$(awk -F'\t' -v id=$id -v t=$t '$1==id && $5==t{print $8 (($10>0)?"_CLsat"$10"bp":"")}' "$OUT/status.tsv")
+      stt=$(awk -F'\t' -v id=$id -v t=$t '$1==id && $5==t{print $8 (($10>0)?"_CLsat"$10"bp":"")}' "$P.status")
       echo ">${id}|${t}|${rc_}:${r1}-${r2}|${st}|${stt}"
       if [ "$st" = "+" ]; then seqof $t "$rc_" $r1 $r2; else seqof $t "$rc_" $r1 $r2 | rc; fi; echo
     done; } > "$OUT/aln/$id.in.fa"
@@ -122,8 +125,23 @@ while IFS=$'\t' read -r id a c s e fam sub; do
   # needs memory of the order of the squared length (a 47.6-kb molly place took > 96 GB, job 34590807)
   maxl=$(awk '/^>/ { if (n > m) m = n; n = 0; next } { n += length($0) } END { if (n > m) m = n; print m + 0 }' "$OUT/aln/$id.in.fa")
   if [ "$n" -ge 2 ]; then
-    if [ "$maxl" -gt 10000 ]; then mafft --quiet --thread 8 --auto "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"
-    else mafft --quiet --thread 8 --localpair --maxiterate 1000 "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"; fi
+    if [ "$maxl" -gt 10000 ]; then mafft --quiet --thread "${MAFFT_THREADS:-1}" --auto "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"
+    else mafft --quiet --thread "${MAFFT_THREADS:-1}" --localpair --maxiterate 1000 "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"; fi
   fi
   echo "$id done ($n sequences)" >&2
-done < "$IN"
+}
+
+# copies run JOBS at a time (each copy is independent; rows joined in input order, so the output does not depend on JOBS)
+J=${JOBS:-1}
+rm -rf -- "$OUT/part"; mkdir -p "$OUT/part"
+declare -p GF > "$OUT/part/gf.sh"
+export OUT DB Q WIN SHOW T ASMS
+export -f rc seqof trace_one
+gawk 'NF' "$IN" | xargs -d '\n' -n 1 -P "$J" bash -c 'set -euo pipefail; source "$OUT/part/gf.sh"; trace_one "$1"' _
+gawk -F'\t' -v P="$OUT/part" -v O="$OUT" 'BEGIN { split("flanks status regions", k, " "); split("flanks_used.tsv status.tsv regions.tsv", o, " ")
+        for (i = 1; i <= 3; i++) printf "" > (O "/" o[i]) }
+    NF { for (i = 1; i <= 3; i++) { f = P "/" $1 "." k[i]
+             while ((r = (getline l < f)) > 0) print l > (O "/" o[i])
+             if (r < 0) { print "outside_trace: missing " f > "/dev/stderr"; exit 1 }
+             close(f) } }' "$IN"
+rm -rf -- "$OUT/part"
