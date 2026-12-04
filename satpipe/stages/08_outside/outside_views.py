@@ -63,6 +63,9 @@ import argparse, csv, math, os, re, shutil, subprocess, sys, tempfile
 from collections import Counter
 
 FL = 600; ALNFL = 300; SHOW = 300
+PIECE = 9000     # copy-vs-tiled-consensus alignment in pieces of this size when mafft fails on the whole copy (piece +
+                 # half a monomer stays <= 10 kb: mafft --globalpair, as every copy under 10 kb; 100-kb pieces of
+                 # SFlat00443 failed the same way, t19)
 COL = {'flank': '160,160,160', 'm1': '30,136,229', 'm2': '0,150,136', 'part': '255,179,0', 'ins': '211,47,47'}
 T5 = str.maketrans('ACGTNacgtn', 'TGCANtgcan')          # build_views.py complement (aln/, orth/)
 TIU = str.maketrans('ACGTUMRWSYKVHDBXNacgtumrwsykvhdbxn',  # Biopython reverse_complement (traced/), case kept
@@ -465,8 +468,19 @@ def main():
             cons = CONS[sub]; corev = rc5(core) if strand == '-' else core
             lfv, rfv = (rc5(rf), rc5(lf)) if strand == '-' else (lf, rf)
             pc = phase(cons, corev); n = max(1, math.ceil(len(corev) / len(pc)))
-            a = readaln(mafft([('c', (pc * (n + 1))[:len(corev) + len(pc) // 2]), ('s', corev)], tmpdir, 'globalpair'))
-            ca, sa = a[0][1], a[1][1]
+            try:
+                a = readaln(mafft([('c', (pc * (n + 1))[:len(corev) + len(pc) // 2]), ('s', corev)], tmpdir, 'globalpair'))
+                ca, sa = a[0][1], a[1][1]
+            except subprocess.CalledProcessError as x:
+                # mafft can stop on a long tandem array ("TOO MANY SEGMENTS": molly SFlat00443, 725 kb, 2026-12-04);
+                # then align the copy in PIECE-bp pieces, each against its own tiled consensus, and join the pieces
+                print(f"outside_views: {r['id']} ({len(corev)} bp): mafft exit {x.returncode}, aligned in "
+                      f"{math.ceil(len(corev) / PIECE)} pieces of {PIECE} bp", file=sys.stderr)
+                ca, sa = '', ''
+                for k in range(0, len(corev), PIECE):
+                    q = corev[k:k + PIECE]; pq = phase(cons, q); m = max(1, math.ceil(len(q) / len(pq)))
+                    a = readaln(mafft([('c', (pq * (m + 1))[:len(q) + len(pq) // 2]), ('s', q)], tmpdir, 'globalpair'))
+                    ca += a[0][1]; sa += a[1][1]
             recs = [(f"{sub}_consensus_tiled", f"{'-' * len(lfv)}{ca}{'-' * len(rfv)}"),
                     (f"{r['id']}|{sp}|{c}:{s+1}-{e}|{strand}|flanks_lowercase", f"{lfv}{sa}{rfv}")]
             wtext(os.path.join(O, 'aln', f"{r['id']}.fa"), ''.join(f'>{d}\n{q}\n' for d, q in recs))
