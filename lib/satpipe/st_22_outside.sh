@@ -136,7 +136,7 @@ st_22_outside() {
         case $(cfg_type outside/blast_db_dir 2>/dev/null) in path|str) db=$(cfg outside/blast_db_dir) ;; esac
         "$GAWK" -F'\t' -v OFS='\t' 'NR > 1 && ($NF == "near" || $NF == "dispersed") { print $1, $3, $4, $5 + 1, $6, $14, $13 }' \
             "$out/copies.tsv" > "$out/trace_in.tsv"
-        sh_run 22_outside "" log_name=trace THREADS="$(cfg outside/threads)" -- bash "$SCRIPTS/08_outside/outside_trace.sh" \
+        sh_run 22_outside "" log_name=trace THREADS="$(cfg outside/threads)" JOBS="$(cfg outside/trace_jobs)" -- bash "$SCRIPTS/08_outside/outside_trace.sh" \
             "$out/trace_in.tsv" "$tables/genomes.tsv" "$out/q" "$db" "$out/trace"
         outs+=("$out/trace/status.tsv" "$out/trace/flanks_used.tsv")
     fi
