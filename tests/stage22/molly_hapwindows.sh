@@ -15,26 +15,29 @@ set -euo pipefail
 trap 'echo "ERR line $LINENO" >&2' ERR
 IDS=$(readlink -f "$1")
 MODE=${2:-full}
+HAPS=${HAPS:-Flat Fmex}; LABEL=${LABEL:-formosa}   # assemblies to cut windows from, and the read set (env FQ)
 M=/scratch/sk4386/molly_final; RUN=$M/run_loci_s22; O=$RUN/outside; T=$O/trace
-W=$M/s22/readcheck/hapwin_$MODE; FQ=/scratch/sk4386/molly_asm/reads/formosa.SRR36680768.fastq.gz
+W=$M/s22/readcheck/hapwin_${LABEL}_$MODE; FQ=${FQ:-/scratch/sk4386/molly_asm/reads/formosa.SRR36680768.fastq.gz}
 export PATH=/scratch/sk4386/envs/satwf/bin:/home/sk4386/.conda/envs/bioinfo/bin:/scratch/sk4386/envs/molly/bin:$PATH LC_ALL=C
 export TMPDIR=$M/s22/tmp; mkdir -p "$TMPDIR"
 rm -rf -- "$W"; mkdir -p "$W"; cd "$W" || exit 1
 [ "$MODE" = toy ] && { head -3 "$IDS" > "$W/ids_toy.txt"; IDS=$W/ids_toy.txt; }
-echo "node $(hostname); $(wc -l < "$IDS") copies"
+echo "node $(hostname); assemblies: $HAPS; reads: $FQ"
 declare -A GF; while IFS=$'\t' read -r c g; do GF[$c]=$g; done < "$RUN/tables/genomes.tsv"
 # places: id hap contig strand Lfrom Lto Rfrom Rto D   (source: from trace_in; target: from status.tsv hits)
-gawk -F'\t' -v OFS='\t' '
+gawk -F'\t' -v OFS='\t' -v H="$HAPS" '
+  BEGIN { n = split(H, hh, " "); for (i = 1; i <= n; i++) want_h[hh[i]] = 1 }
   FILENAME ~ /ids/         { want[$1] = 1; next }
   FILENAME ~ /flanks_used/ { split($2,a,"="); split($3,b,"="); dL[$1]=a[2]; dR[$1]=b[2]; next }
-  FILENAME ~ /trace_in/    { if ($1 in want && ($2 == "Flat" || $2 == "Fmex")) { s=$4; e=$5; d1=dL[$1]; d2=dR[$1]
+  FILENAME ~ /trace_in/    { if ($1 in want && ($2 in want_h)) { s=$4; e=$5; d1=dL[$1]; d2=dR[$1]
                                print $1, $2, $3, "+", s-d1-400, s-1-d1, e+1+d2, e+d2+400, (e-s+1)+d1+d2 }; next }
-  ($1 in want) && ($5 == "Flat" || $5 == "Fmex") && $9 != "NA" {
+  ($1 in want) && ($5 in want_h) && $9 != "NA" {
       split($6, x, ":"); split($7, y, ":"); st = x[3]; pL = x[2]; pR = y[2]; d1 = dL[$1]; d2 = dR[$1]
       if (st == "+") print $1, $5, x[1], "+", pL-d1-399, pL-d1, pR+d2, pR+d2+399, $9+d1+d2
       else           print $1, $5, x[1], "-", pL+d1, pL+d1+399, pR-d2-399, pR-d2, $9+d1+d2 }' \
   "$IDS" "$T/flanks_used.tsv" "$O/trace_in.tsv" "$T/status.tsv" > places.tsv
 echo "places: $(wc -l < places.tsv)"
+[ -s places.tsv ] || { echo "FATAL: no places"; exit 1; }
 rc() { rev | tr ACGTacgtNn TGCAtgcaNn; }
 seqof() { samtools faidx "${GF[$1]}" "$2:$3-$4" | gawk 'NR>1' | tr -d '\n'; }
 : > windows.fa
