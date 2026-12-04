@@ -7,7 +7,8 @@
 # (one megablast hit >= WIN/2 bp at >= 90%); its distance is added back when the inner end is projected in the target;
 # in a target, the flank's inner end must be in the best hit (second best < 0.9 x best bits); a place = both flanks on
 # one contig, same orientation, in order, inner ends <= 50 kb apart. Between the inner ends: CLsat by ssearch36 against
-# the doubled family consensus (>= 60 bits): present; no CLsat and <= 50 bp: empty; else other_sequence.
+# the doubled family consensus (>= 60 bits): present; no CLsat and <= 50 bp: empty when both windows touch the copy
+# (dL = dR = 0), place_uncertain when a window is farther out (an indel in between shifts the place); else other_sequence.
 # Usage: outside_trace.sh <copies.tsv> <genomes.tsv> <queries_dir> <db_dir> <out_dir>
 #   copies.tsv   id code contig start1 end family subfamily      genomes.tsv  code fasta (indexed)
 #   db_dir       BLAST databases <code>.* (made here when absent; kept for reruns)
@@ -89,7 +90,12 @@ trace_one() {
                     awk '!/^#/ && $12>=60 {s=($9<$10)?$9:$10; e=($9<$10)?$10:$9; print s"\t"e}' | sort -k1,1n | \
                     awk '{ if(n && $1<=ce){ if($2>ce) ce=$2 } else { if(n) tot+=ce-cs+1; cs=$1; ce=$2; n=1 } } END{ if(n) tot+=ce-cs+1; print tot+0 }')
           fi
-          if [ "$clsat" -gt 0 ]; then status=present; elif [ $gap -le 50 ]; then status=empty; else status=other_sequence; fi
+          # empty only when both windows touch the copy: with a window dL/dR bp away, an indel between window and copy
+          # shifts the projected place (molly SFmex01455 -> mex, Smex01059 -> Fmex: the copy is there, the indel 1.4-1.9 kb
+          # away; whole-genome alignment called 43 of 66 such rows present), so the row is place_uncertain (owner 2026-12-04)
+          if [ "$clsat" -gt 0 ]; then status=present
+          elif [ $gap -le 50 ]; then if [ "$dL" -eq 0 ] && [ "$dR" -eq 0 ]; then status=empty; else status=place_uncertain; fi
+          else status=other_sequence; fi
           # region for the alignment: SHOW bp of each flank + the gap, in the source orientation
           if [ "$sL" = "+" ]; then r1=$((pL-SHOW+1)); r2=$((pR+SHOW-1)); else r1=$((pR-SHOW+1)); r2=$((pL+SHOW-1)); fi
           [ $r1 -lt 1 ] && r1=1                               # a place within SHOW bp of the target contig start
