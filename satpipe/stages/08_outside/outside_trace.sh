@@ -90,7 +90,7 @@ while IFS=$'\t' read -r id a c s e fam sub; do
           # region for the alignment: SHOW bp of each flank + the gap, in the source orientation
           if [ "$sL" = "+" ]; then r1=$((pL-SHOW+1)); r2=$((pR+SHOW-1)); else r1=$((pR-SHOW+1)); r2=$((pL+SHOW-1)); fi
           [ $r1 -lt 1 ] && r1=1                               # a place within SHOW bp of the target contig start
-          reg="$cL:$r1-$r2:$sL"
+          if [ $r2 -ge $r1 ]; then reg="$cL:$r1-$r2:$sL"; fi  # none when projected wholly before the contig start
         else status=flanks_too_far; fi
       else status=flanks_disagree; fi
     elif [[ "$hL" == *:*:* || "$hR" == *:*:* ]]; then status=one_flank_only
@@ -102,7 +102,8 @@ while IFS=$'\t' read -r id a c s e fam sub; do
         if [ "$sX" = "+" ]; then r1=$((pX-n-SHOW)); r2=$((pX+SHOW-1)); else r1=$((pX-SHOW+1)); r2=$((pX+n+SHOW)); fi
       fi
       [ $r1 -lt 1 ] && r1=1
-      reg="$cX:$r1-$r2:$sX:one_flank"
+      # the projected place may lie wholly before the contig start (molly h1tg000045l: end -488): no alignment row
+      if [ $r2 -ge $r1 ]; then reg="$cX:$r1-$r2:$sX:one_flank"; fi
     else status=not_found; fi
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$a" "$sub" "$((e-s+1))" "$t" "$hL" "$hR" "$status" "$gap" "$clsat" >> "$OUT/status.tsv"
     [ -n "$reg" ] && printf '%s\t%s\t%s\n' "$id" "$t" "$reg" >> "$OUT/regions.tsv"
