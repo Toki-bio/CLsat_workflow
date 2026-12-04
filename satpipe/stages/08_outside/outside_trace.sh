@@ -117,6 +117,12 @@ while IFS=$'\t' read -r id a c s e fam sub; do
       if [ "$st" = "+" ]; then seqof $t "$rc_" $r1 $r2; else seqof $t "$rc_" $r1 $r2 | rc; fi; echo
     done; } > "$OUT/aln/$id.in.fa"
   n=$(grep -c '>' "$OUT/aln/$id.in.fa")
-  if [ "$n" -ge 2 ]; then mafft --quiet --thread 8 --localpair --maxiterate 1000 "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"; fi
+  # a sequence over 10 kb (a place up to 50 kb wide) goes to mafft --auto, as outside_views.py's mafft(): --localpair
+  # needs memory of the order of the squared length (a 47.6-kb molly place took > 96 GB, job 34590807)
+  maxl=$(awk '/^>/ { if (n > m) m = n; n = 0; next } { n += length($0) } END { if (n > m) m = n; print m + 0 }' "$OUT/aln/$id.in.fa")
+  if [ "$n" -ge 2 ]; then
+    if [ "$maxl" -gt 10000 ]; then mafft --quiet --thread 8 --auto "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"
+    else mafft --quiet --thread 8 --localpair --maxiterate 1000 "$OUT/aln/$id.in.fa" > "$OUT/aln/$id.aln.fa"; fi
+  fi
   echo "$id done ($n sequences)" >&2
 done < "$IN"
