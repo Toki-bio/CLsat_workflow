@@ -237,3 +237,16 @@ Full run from the six GenBank assemblies (TRF regenerated, 85 Mb scaffold via ch
 - Segmented 627 (published 626 + L541 = 627), catalogue 628 (with the manual locus), ortholog pairs 53 (=), candidates 7 (=), 95 anchorable, 20 flagged, 27 contradiction rows.
 - Viewer built by `satpipe viewer`, headless-Chrome test passes (635 loci, 4 families, 3 lists 95/27/628; only favicon 404).
 - Not run here: sub-subfamily stage (subx/ only on DRAGEN -> empty table).
+
+### 2026-12-09 - branch discovery-large-chunked: discovery.large_scaffolds = chunked (default skip = published)
+- Why: chromosome-level genomes (E. europaeus mEriEur2.1: 21 scaffolds > 50 Mb = 92.2 % of 2,720.7 Mb) never reach de novo
+  discovery; stage 02b keeps only candidates matching given family consensuses. chunked = stage 02 runs run_chunked.sh on
+  them and writes the calls into trf/<code>.dat in genome order (Sequence: line + first 15 fields; run_chunked.sh uses -ngs,
+  whose flank fields Step 3 would read as motif/array). Work files trf/<code>.chunked/<scaffold>/ (~2.7x scaffold size).
+- Tests on therioserver (/home/toki/satpipe_eeu/, logs t1_toy.out, t2_eeu.out, script /home/toki/tmp/t_compare.sh):
+  toy main 56287e5 vs branch 343098f default: trf .dat, motifs, centroids, MASTER, segmented, locus_master byte-identical.
+  Toy chunked (1.2 Mb scaffold in 200 kb chunks): motifs 18/18 + 19/19 identical, centroids/MASTER/locus_master identical
+  (spb +2 TRF rows, no motif rows). EEU NC_080181.1 (58.5 Mb) plain whole-chromosome TRF vs chunked: 49,293 rows all shared,
+  chunked +3 (none motif rows); 46 motif rows and 53 Step-3 motifs identical; wall 8:54 vs 6:01.
+- Found, not fixed (main): stages 19 (tandem mask) and 22 read large/<code>/*/scaf.trf.dedup.dat, which has no Sequence:
+  lines: flank_copy.py skips those rows (scf None), outside_copies.sh assigns them to the last scaffold of the preceding file.

@@ -166,10 +166,11 @@ st_02_trf() {
         say "  $code: TRF on $n scaffolds -> $dat"
         outs+=("$dat")
     done
-    {   printf '# scaffolds longer than finalisation.large_scaffold_bp=%d; scanned in chunks by stage 02b\n' "$thr"
-        if [ $chunked = 1 ]; then   # the ones stage 02 scanned itself are in trf/<code>.dat; left: genomes with a given TRF output
+    {   if [ $chunked = 1 ]; then   # the ones stage 02 scanned itself are in trf/<code>.dat; left: genomes with a given TRF output
+            printf '# scaffolds longer than finalisation.large_scaffold_bp=%d: chunked by stage 02 (discovery.large_scaffolds = chunked) into trf/<code>.dat; rows here = left to stage 02b (given TRF output)\n' "$thr"
             "$GAWK" -F '\t' 'ARGIND == 1 { D[$1 "\t" $2] = 1; next } !(($1 "\t" $2) in D)' "$chdone" "$big"
         else
+            printf '# scaffolds longer than finalisation.large_scaffold_bp=%d; scanned in chunks by stage 02b\n' "$thr"
             cat -- "$big"
         fi
     } > "$trf_dir/large_scaffolds.tsv"
