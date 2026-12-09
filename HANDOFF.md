@@ -266,3 +266,18 @@ Full run from the six GenBank assemblies (TRF regenerated, 85 Mb scaffold via ch
 - 2026-11-12 Monsoon run_gb_v2 (/scratch/sk4386/satpipe_final/run_gb_v2/large/unn/JAWDKN010000003.1/, 68 pieces): TRF did
   finish on the telomere (period 6, 8,892 copies, 85779620-85832912), so "unscannable" was true for the piece sizes used then.
 - No written mechanism for why TRF stalls was found in any record.
+
+## 2026-12-10 TRF stall: the telomere is NOT the cause (correction of the section above)
+Source study + timings on therioserver (therioserver:/home/toki/tmp/trf_study/, results3.tsv; digest
+C:\work\knowlege\.claude\skills\trf\references\why-trf-stalls.md, knowledge repo commit 10dc255):
+- the real 56.4 kb (TTAGGG)n tail of JAWDKN010000003.1 runs in 43.8 s with stock TRF (params as satpipe);
+- the CLsat1 (146 bp) array just before it is what stalls: 33 kb piece 585 s, 53.8 kb piece 1,114 s (stock) vs 23 s / 5.4 s
+  with the TRF issue #37 patch (trf-long-array-distanceseen.patch, R. Hubley); 20 of 22 outputs byte-identical, the other two
+  differ only by stock's extra 292/438 bp multiple-period rows.
+- Mechanism (tr30dat.c ~1069-1080, 4161, 4216): a period is blocked only up to the alignment's best-scoring row, not to the
+  scan end, so in arrays where the score peaks early the full-array alignment is relaunched at every later position (quadratic).
+- Also: `-L` parses av[8] (the maxperiod argument) instead of its own value (trf.c ~207); TRF upper-cases soft-masked input,
+  so only N masks.
+So docs/REPRODUCTION_RUN_2026-07-24.md lines 59-62 and PIPELINE.md lines 265-268 ("telomeric array unscannable") are wrong
+about which array stalls. Not edited: owner's decision. Recommendation (not decided): build TRF with the #37 patch and run the
+satpipe identity check against the published catalogue; keep timeout + bisection as fallback.
