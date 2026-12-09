@@ -254,3 +254,5 @@ Full run from the six GenBank assemblies (TRF regenerated, 85 Mb scaffold via ch
   2,138,271 TRF calls, 2,055 Step-3 motifs, 655 after Step 4, 75 centroids (md5 7aeb7770..., same as the first run before
   the trf_chunked fix). Disk: trf_chunked/ ~6.5 GB for a 2.7 Gb genome (scaf.fa + chunk FASTA kept; owner decides whether
   the stage should delete them).
+- 2026-12-09: merged into main (fast-forward, ec194d3). The EEU run's trf_chunked/ (6.2 GB) was deleted by hand on the
+  owner's word; the stage itself still keeps these files (automatic deletion not decided).
