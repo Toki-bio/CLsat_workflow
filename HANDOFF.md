@@ -250,3 +250,7 @@ Full run from the six GenBank assemblies (TRF regenerated, 85 Mb scaffold via ch
   chunked +3 (none motif rows); 46 motif rows and 53 Step-3 motifs identical; wall 8:54 vs 6:01.
 - Found, not fixed (main): stages 19 (tandem mask) and 22 read large/<code>/*/scaf.trf.dedup.dat, which has no Sequence:
   lines: flank_copy.py skips those rows (scf None), outside_copies.sh assigns them to the last scaffold of the preceding file.
+- Full EEU discovery (therioserver /home/toki/satpipe_eeu/eeu_full2, 33b2484, --to 08_cross, 48 jobs): ~34 min, 833 MB RSS,
+  2,138,271 TRF calls, 2,055 Step-3 motifs, 655 after Step 4, 75 centroids (md5 7aeb7770..., same as the first run before
+  the trf_chunked fix). Disk: trf_chunked/ ~6.5 GB for a 2.7 Gb genome (scaf.fa + chunk FASTA kept; owner decides whether
+  the stage should delete them).
