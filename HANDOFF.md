@@ -281,3 +281,20 @@ C:\work\knowlege\.claude\skills\trf\references\why-trf-stalls.md, knowledge repo
 So docs/REPRODUCTION_RUN_2026-07-24.md lines 59-62 and PIPELINE.md lines 265-268 ("telomeric array unscannable") are wrong
 about which array stalls. Not edited: owner's decision. Recommendation (not decided): build TRF with the #37 patch and run the
 satpipe identity check against the published catalogue; keep timeout + bisection as fallback.
+
+## 2026-12-10 Patched TRF (issue #37) vs stock: identity check (owner asked; nothing in the repo changed)
+Work dir therioserver:/home/toki/tmp/trf_patched_check/ (cmp_report.txt, cmp/, eeu/, ctl/, bin/ with md5.txt, scripts/).
+Binaries: stock = bioconda trf 4.10.0rc2 (md5 2a5f249a...); patched = GitHub 355c1f9 + trf-long-array-distanceseen.patch
+(patch md5 b4badf8d..., binary md5 b4bda1d6...). Control: stock rerun of unp stage 02 byte-identical to run/trf/unp.dat;
+trf_study R6_tel/R1_half1 reproduced exactly.
+- unp stage 02, 346 scaffolds: stock 603 s, patched 256 s; 344 scaffolds identical; 11 rows differ on 064.1 and 165.1
+  (no row passes Step 3, no MASTER locus there). 165.1 (777 kb) is a second slow array: 531 s stock, 31 s patched.
+- JAWDKN010000003.1, identical pieces of the stock chunked run: 60 identical, 2 differ (stock-only period-438 rows),
+  6 stock timeouts all finish patched (5.7-141 s). Whole scaffold, patched, unchunked: 209.8 s, 0.90 GB; period>=80 rows
+  identical to patched chunked.
+- Candidates on that scaffold (classify_candidates.py, Step 02b): stock 23 rows -> patched 5 rows over the same CLsat1 span,
+  because stock's bisected pieces cut the arrays. The stock gap 84,970,600-84,972,140 between candidates (the MASTER L1/L2
+  boundary) lies inside one patched array 84,769,689-85,039,106: L1+L2 MAY merge with patched TRF. Not confirmed (stages after
+  02b not re-run). This would change a catalogue locus -> owner's decision.
+- EEU hedgehog: 2,138,269 of 2,138,271 rows shared; 1 differing row reaches Step 3 (NW_026647459.1 6,643-14,978, period 101,
+  stock only), already removed at Step 4 in eeu_full2.
