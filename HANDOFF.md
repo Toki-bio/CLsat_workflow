@@ -256,3 +256,13 @@ Full run from the six GenBank assemblies (TRF regenerated, 85 Mb scaffold via ch
   the stage should delete them).
 - 2026-12-09: merged into main (fast-forward, ec194d3). The EEU run's trf_chunked/ (6.2 GB) was deleted by hand on the
   owner's word; the stage itself still keeps these files (automatic deletion not decided).
+
+## 2026-12-09 Where the earlier TRF-hang work is (records only, nothing re-run)
+- May 2026, unp scaffold 3 (JAWDKN010000003.1): C:\work\CLsat\scf3_chunk_trf.sh, scf3_analyze.py, chunk18_diag.py,
+  chunk18_hardmask_trf.py, chunk18_clsat_search.py (5 Mb chunks, timeout; last 843 kb chunk 18 searched after hard-masking
+  (TAA)n / lowercase: no CLsat). Summary in docs/PROJECT_KNOWLEDGE.md lines 28-40 and CLsat_workflow_full.html lines 215-219.
+- July 2026 published run, chunk 44: docs/REPRODUCTION_RUN_2026-07-24.md lines 59-62 (sub44_4_4 hung in both runs on the
+  ~57 kb TTAGGG tail); bisection scripts in legacy/published_run/06_catalogue_finalize/85mb_recovery/.
+- 2026-11-12 Monsoon run_gb_v2 (/scratch/sk4386/satpipe_final/run_gb_v2/large/unn/JAWDKN010000003.1/, 68 pieces): TRF did
+  finish on the telomere (period 6, 8,892 copies, 85779620-85832912), so "unscannable" was true for the piece sizes used then.
+- No written mechanism for why TRF stalls was found in any record.
