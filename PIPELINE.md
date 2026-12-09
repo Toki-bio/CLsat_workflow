@@ -262,10 +262,15 @@ These are stated rather than smoothed over:
    coordinate is exact; the start differs by 1,913 bp because the de novo seed set was
    filtered at >10 copies and the original additionally used a 2.7-copy seed.
 
-3. **The scaffold-terminal ~57 kb telomeric array was never TRF-scanned** in either the
-   original or the reproduction — TRF does not terminate on it in practical time. It was
-   verified by direct k-mer counting to be ~100% `TTAGGG`-family repeat and contains no
-   CLsat. `merge_chunk44_final.py` excludes it explicitly rather than imputing content.
+3. **The scaffold-terminal ~57 kb telomeric array was not TRF-scanned** in either the
+   original or the reproduction: `merge_chunk44_final.py` excludes it explicitly rather than
+   imputing content. It was verified by direct k-mer counting to be ~100% `TTAGGG`-family repeat
+   and contains no CLsat. The telomere is NOT what stalled TRF (it scans in 44 s with stock TRF
+   4.10.0-rc.2): the stall is the CLsat1 (146 bp) array in the 66.5 kb prefix before it (chunk44-local
+   1,860,000-1,926,500), on which a TRF bug makes run time quadratic (33 kb piece 585 s, 53.8 kb
+   1,114 s; 23 s and 5.4 s with the TRF issue #37 patch). That array was scanned, in the pieces
+   q1, q2 and half2 merged by `merge_chunk44_final.py`. Evidence: HANDOFF.md section 2026-12-10;
+   therioserver:/home/toki/tmp/trf_study/results3.tsv.
 
 4. **`merge_chunk44_final.py` omits sub-chunks `sub44_4_1/2/3`** (chunk44-local
    1.50–1.87 Mb) from its piece list. This was found during reproduction. It does not

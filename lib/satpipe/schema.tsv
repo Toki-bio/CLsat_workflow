@@ -91,7 +91,7 @@ finalisation	block	False		null	null	None	None											default	Optional finalis
 finalisation/large_scaffold_bp	int	False		int	50000000	50000000	50000000	1										default	Scaffolds longer than this are TRF-scanned in overlapping chunks (the published run needed this for one 85.8 Mb unp scaffold).
 finalisation/chunk_bp	int	False		int	2000000	2000000	2000000	1										default	Chunk size for the chunked TRF scan.
 finalisation/overlap_bp	int	False		int	50000	50000	50000	0										default	Chunk overlap for the chunked TRF scan.
-finalisation/trf_timeout	int	False		int	1800	1800	1800	60										default	Seconds after which a chunk's TRF run is stopped and the chunk bisected (the published run's chunk 44 of the 85 Mb scaffold never finished: a telomeric tail).
+finalisation/trf_timeout	int	False		int	1800	1800	1800	60										default	Seconds after which a chunk's TRF run is stopped and the chunk bisected (the published run's chunk 44 of the 85 Mb scaffold did not finish in practical time: TRF run time grows quadratically on some real satellite arrays, here the CLsat1 array before the telomeric tail; the tail itself scans in 44 s).
 finalisation/min_piece_bp	int	False		int	20000	20000	20000	1000										default	Pieces shorter than this are no longer bisected; if TRF still times out on them they are listed in unscanned.tsv and left out (never imputed).
 finalisation/edge_tol	int	False		int	50	50	50	0										default	EDGE_TOL used by edge refinement.
 finalisation/rearbitrate	bool	False		bool	true	True	True											default	No effect (kept so old configs load): stage 14 always arbitrates the final catalogue; there is no separate re-arbitration pass.

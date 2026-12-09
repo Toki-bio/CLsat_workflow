@@ -11,8 +11,8 @@
 # (overlap OVERLAP_BP, capped so the pieces shrink) and each piece is scanned again, recursively,
 # until the pieces finish or are shorter than MIN_PIECE_BP; pieces that still time out are written
 # to unscanned.tsv and left out, never imputed. This generalises the bisection cascade of the
-# published run, whose one pathological chunk ended at a ~57 kb telomeric (TTAGGG)n tail that TRF
-# never terminates on. Worst case per level = one TRF_TIMEOUT; 2 Mb -> 20 kb takes four levels.
+# published run, whose one pathological chunk held a CLsat1 (146 bp) array on which TRF run time grows
+# quadratically (the ~57 kb telomeric tail itself scans in 44 s). Worst case per level = one TRF_TIMEOUT; 2 Mb -> 20 kb takes four levels.
 #
 # Usage: run_chunked.sh <genome.fa> <scaffold_name> <out_dir>
 # Environment (defaults = published run):
