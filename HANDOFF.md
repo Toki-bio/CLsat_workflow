@@ -298,3 +298,9 @@ trf_study R6_tel/R1_half1 reproduced exactly.
   02b not re-run). This would change a catalogue locus -> owner's decision.
 - EEU hedgehog: 2,138,269 of 2,138,271 rows shared; 1 differing row reaches Step 3 (NW_026647459.1 6,643-14,978, period 101,
   stock only), already removed at Step 4 in eeu_full2.
+- L1/L2 gap checked 2026-12-10 (therioserver:/home/toki/tmp/l1l2_gap/: gap.fa = JAWDKN010000003.1:84970001-84972740 of
+  GCA_032766555.1 unp, cons.fa = stock TRF 146-bp consensus of 84,791,458-84,970,600; ssearch36 E<=1e-3): CLsat1 monomers
+  (95.9-98.6 % id, full 145-146 bp) end at 84,970,585 and restart at 84,972,140; the 1,554 bp between have no CLsat1 hit and
+  1,343 of the 2,740 bp window are soft-masked (likely an inserted TE). So the published L1/L2 split is a real interruption;
+  patched TRF's single period-146 row (and stock's period-292/438 rows) span it. Whether satpipe would then merge L1+L2
+  depends on stages 10-14; not run.
