@@ -30,8 +30,8 @@ subfamily:
   consensuses: $TOY/subx
   members: {CLsat1: [CLsat1.1, CLsat1.2], CLsat2: [CLsat2], CLsat3: [CLsat3.1, CLsat3.2], CLsat4: [CLsat4]}
 expansion: {jobs: ${JOBS:-8}}
-discovery: {monomerize: ${MONOMERIZE:-true}, strand: ${STRAND:-plus}}
-finalisation: {large_scaffold_bp: ${LARGE:-50000000}}
+discovery: {monomerize: ${MONOMERIZE:-true}, strand: ${STRAND:-plus}, large_scaffolds: ${LARGE_MODE:-skip}}
+finalisation: {large_scaffold_bp: ${LARGE:-50000000}, chunk_bp: ${CHUNK:-2000000}, overlap_bp: ${OVERLAP:-50000}, trf_timeout: ${TRF_TIMEOUT:-1800}}
 EOF
 if [ -n "$EQ" ] && [ -s "$EQ/cluster_family.tsv" ]; then
   cp "$EQ/cluster_family.tsv" "$TAB"
