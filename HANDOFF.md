@@ -242,7 +242,7 @@ Full run from the six GenBank assemblies (TRF regenerated, 85 Mb scaffold via ch
 - Why: chromosome-level genomes (E. europaeus mEriEur2.1: 21 scaffolds > 50 Mb = 92.2 % of 2,720.7 Mb) never reach de novo
   discovery; stage 02b keeps only candidates matching given family consensuses. chunked = stage 02 runs run_chunked.sh on
   them and writes the calls into trf/<code>.dat in genome order (Sequence: line + first 15 fields; run_chunked.sh uses -ngs,
-  whose flank fields Step 3 would read as motif/array). Work files trf/<code>.chunked/<scaffold>/ (~2.7x scaffold size).
+  whose flank fields Step 3 would read as motif/array). Work files trf_chunked/<code>/<scaffold>/ (not under trf/: Step 3 reads every *.dat there recursively; a first version put them there and Step 3 wrote 109 stray chunk_*.fa motif files, not used by stage 04+) (~2.7x scaffold size).
 - Tests on therioserver (/home/toki/satpipe_eeu/, logs t1_toy.out, t2_eeu.out, script /home/toki/tmp/t_compare.sh):
   toy main 56287e5 vs branch 343098f default: trf .dat, motifs, centroids, MASTER, segmented, locus_master byte-identical.
   Toy chunked (1.2 Mb scaffold in 200 kb chunks): motifs 18/18 + 19/19 identical, centroids/MASTER/locus_master identical

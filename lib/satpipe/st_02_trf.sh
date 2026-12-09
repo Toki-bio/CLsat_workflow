@@ -26,11 +26,11 @@ plan_02_trf() {                                                                #
 
 # _02_chunked_part <code> <genome> <scaffold> <part>: discovery.large_scaffolds = chunked. TRF of one large scaffold in
 # overlapping chunks (run_chunked.sh: timeout + bisection, pieces TRF cannot finish -> unscanned.tsv), work files in
-# trf/<code>.chunked/<scaffold>/; its calls (scaffold coordinates) are written to <part> as a plain TRF -h block:
+# trf_chunked/<code>/<scaffold>/; its calls (scaffold coordinates) are written to <part> as a plain TRF -h block:
 # "Sequence:" line + the first 15 fields of each row (run_chunked.sh runs TRF with -ngs, which appends flank fields).
 _02_chunked_part() {
     local code=$1 genome=$2 scf=$3 part=$4 d n
-    d=$(ctx_d trf "$code.chunked" "$scf")
+    d=$(ctx_d trf_chunked "$code" "$scf")   # outside trf/: Step 3 reads every *.dat under trf/ recursively
     sh_run 02_trf "" log_name="02_trf_chunked_${code}_$scf" \
         CHUNK_BP="$(cfg finalisation/chunk_bp)" OVERLAP_BP="$(cfg finalisation/overlap_bp)" TRF_PARAMS="$(cfg discovery/trf)" \
         TRF_TIMEOUT="$(cfg finalisation/trf_timeout)" MIN_PIECE_BP="$(cfg finalisation/min_piece_bp)" JOBS="$(cfg expansion/jobs)" -- \
