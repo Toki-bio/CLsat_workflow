@@ -304,3 +304,18 @@ trf_study R6_tel/R1_half1 reproduced exactly.
   1,343 of the 2,740 bp window are soft-masked (likely an inserted TE). So the published L1/L2 split is a real interruption;
   patched TRF's single period-146 row (and stock's period-292/438 rows) span it. Whether satpipe would then merge L1+L2
   depends on stages 10-14; not run.
+
+## 2026-12-10 Stages 10-14 with patched-TRF candidates (owner yes): L1+L2 merge
+Work dir therioserver:/home/toki/tmp/p10run/ (run_p10.sh, run.log, stock/, patched/). Commands copied from
+therioserver:/home/toki/satpipe_darevskia/run/logs/satpipe.log (code /home/toki/satpipe_toy/repo 73f6d81), stage 14 params
+from run/14_arbitrate/DONE. Restricted to the seeds on unp JAWDKN010000003.1 (stage 11-13 are local to a scaffold); stage 14
+gets the run's genome-wide seed BEDs with only the RECOVERED rows swapped. Two variants: stock recovered seeds (23 rows,
+rebuilt byte-identical to run/large/CLsat1.recovered.bed) and patched (5 rows, from trf_patched_check/cmp/cand_patched.tsv).
+- Control (stock): MASTER rows and segmented loci on the scaffold identical to the run; family and flag identical
+  (UNIQUE_SEED_WITH_COMPETITOR, CLsat1 vs CLsat2). Bit values differ by a few bits (L1 164 vs 168.6), most likely
+  because ssearch36 statistics depend on the size of the searched set; not tested. Compare boundaries/family/flag, not bits.
+- Patched: L1 (84,667,746-84,970,733) and L2 (84,972,139-85,039,106) become ONE locus 84,667,746-85,039,106 (CLsat1,
+  UNIQUE_SEED_WITH_COMPETITOR, delta 56.3); segmentation (SEG_MIN_RUN 10) does not split it at the 1,554-bp non-CLsat insert.
+  L3 85,344,062-85,768,972 becomes 85,344,613-85,768,587 (551 bp shorter at the start, 385 bp at the end).
+- So with patched TRF the catalogue would lose one locus on this scaffold (L1+L2 merge), although the gap is a real
+  interruption (see the L1/L2 gap section above). Catalogue unchanged; owner's decision.
