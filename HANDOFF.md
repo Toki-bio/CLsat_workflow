@@ -319,3 +319,6 @@ rebuilt byte-identical to run/large/CLsat1.recovered.bed) and patched (5 rows, f
   L3 85,344,062-85,768,972 becomes 85,344,613-85,768,587 (551 bp shorter at the start, 385 bp at the end).
 - So with patched TRF the catalogue would lose one locus on this scaffold (L1+L2 merge), although the gap is a real
   interruption (see the L1/L2 gap section above). Catalogue unchanged; owner's decision.
+
+### 2026-12-10 Owner decision: patched TRF
+Owner: "yes for patched trf" - new genomes use TRF with the issue #37 patch (therioserver /home/toki/tmp/trf_study/build_patched/src/trf_patched). Wanted next: a sequence of xrep2 quick cheap masking followed by patched TRF (design to be agreed).
